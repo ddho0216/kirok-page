@@ -111,6 +111,37 @@
     }).join('')}</div>`;
   }
 
+  const HEART = 'M12 21.6 10.3 20C4.2 14.5 0 10.7 0 6.2 0 2.7 2.7 0 6.2 0c2 0 3.9.9 5.8 2.6C13.9.9 15.8 0 17.8 0 21.3 0 24 2.7 24 6.2c0 4.5-4.2 8.3-10.3 13.8z';
+  const heartSvg = (cls) => `<svg class="hh ${cls}" viewBox="-1.5 -1.5 27 25" aria-hidden="true"><path class="hb" d="${HEART}"/><path class="hd" d="${HEART}"/></svg>`;
+  function trailSection(t) {
+    const offset = (parseKey(t).getDay() + 6) % 7;
+    const start = addDays(t, -offset - 21); // 4주 전 월요일
+    let total = 0;
+    for (const d of Object.values(S.days)) total += (d.morning?.doneAt ? 1 : 0) + (d.evening?.doneAt ? 1 : 0);
+    let cells = '';
+    for (let i = 0; i < 28; i++) {
+      const k = addDays(start, i);
+      const f = fillOf(k);
+      const lv = f === 'full' ? 'lv2' : f === 'am' || f === 'pm' ? 'lv1' : '';
+      const label = `${md(k)} ${lv === 'lv2' ? '아침+마무리' : lv ? '1회' : '기록 없음'}`;
+      cells += `<button class="t ${lv} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" data-act="open-day" data-day="${k}" title="${label}" aria-label="${label}">${heartSvg('')}</button>`;
+    }
+    return `<section class="trail">
+      <div class="trail-h">
+        <div><small>최근 4주 기록</small><h3>내가 이어 온 흔적</h3></div>
+        <p>리추얼 누적 <b>${total}</b>회</p>
+      </div>
+      <div class="trail-box glass">
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+          <pattern id="polka" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <circle cx="1.25" cy="1.25" r=".85" fill="#fff"/><circle cx="3.75" cy="3.75" r=".85" fill="#fff"/>
+          </pattern></defs></svg>
+        <div class="trail-grid">${WD_MON.map((w) => `<span class="wd">${w}</span>`).join('')}${cells}</div>
+        <div class="trail-legend"><span>기록 없음 ${heartSvg('')}</span><span>하루 1회 ${heartSvg('lv1')}</span><span>아침+마무리 ${heartSvg('lv2')}</span></div>
+      </div>
+    </section>`;
+  }
+
   function viewHome() {
     const t = todayKey();
     const d = peek(t);
@@ -142,6 +173,8 @@
     </div>
 
     ${note ? `<div class="note"><small>어젯밤의 내가</small><p>${nl(note)}</p></div>` : ''}
+
+    ${trailSection(t)}
 
     <section class="goal">
       <h3>${y}년 목표</h3>

@@ -101,6 +101,32 @@ main { max-width: 460px; margin: 0 auto; padding: calc(24px + env(safe-area-inse
 .note small { font-family: var(--title); font-size: 14px; color: var(--sky-text); }
 .note p { font-size: 17px; line-height: 1.6; margin: 4px 0 0; }
 
+/* 최근 4주: 물방울 하트 */
+.trail-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 0 4px 12px; }
+.trail-h small { font-family: var(--title); font-size: 14px; color: var(--mute); }
+.trail-h h3 { padding: 0; margin: 2px 0 0; font-size: 22px; }
+.trail-h h3::before { display: none; }
+.trail-h p { margin: 0; font-size: 14px; color: var(--mute); white-space: nowrap; }
+.trail-h p b { font-family: var(--title); font-weight: 400; font-size: 30px; color: var(--pink-text); margin: 0 2px 0 4px; vertical-align: -3px; }
+.trail-box { padding: 18px 16px 14px; }
+.trail-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px 8px; text-align: center; }
+.trail-grid .wd { padding-bottom: 2px; }
+.t { border: 0; background: none; padding: 0; cursor: pointer; display: block; }
+.hh { display: block; width: 100%; height: auto; overflow: visible; }
+.hh .hb { fill: #f8e7f0; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+.hh .hd { fill: none; }
+.hh.lv1 .hb, .t.lv1 .hb { fill: #ffb5dc; }
+.hh.lv2 .hb, .t.lv2 .hb { fill: #e463b4; }
+.hh.lv1 .hd, .hh.lv2 .hd, .t.lv1 .hd, .t.lv2 .hd { fill: url(#polka); }
+.t .hh { filter: drop-shadow(0 2px 0 var(--edge)); transition: transform .2s cubic-bezier(.3, 1.6, .5, 1); }
+.t:hover .hh { transform: scale(1.12) rotate(-6deg); }
+.t.future .hb { fill: none; stroke: #f3dce8; stroke-width: 1.4; stroke-dasharray: 2 2; }
+.t.today .hh { filter: drop-shadow(0 0 0 #fff) drop-shadow(0 0 3px rgba(255, 120, 196, .9)); animation: beat 1.6s ease-in-out infinite; }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.12); } 30% { transform: scale(1); } 45% { transform: scale(1.08); } }
+.trail-legend { display: flex; justify-content: flex-end; gap: 14px; flex-wrap: wrap; margin-top: 14px; font-size: 12.5px; color: var(--mute); }
+.trail-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.trail-legend .hh { width: 16px; }
+
 /* 구역 제목: 작은 하트 */
 section { margin-top: 36px; }
 h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 4px; font-family: var(--title); font-weight: 400; font-size: 19px; }
@@ -320,6 +346,9 @@ input[type='date'] { width: auto; }
   .goal-detail { font-size: 16px; }
   .praise li input { font-size: 17px; }
   .d b { width: 42px; height: 42px; }
+  .trail-box { padding: 24px 28px 18px; }
+  .trail-grid { gap: 8px 16px; }
+  .trail-h h3 { font-size: 26px; }
 
   .record { max-width: 880px; margin: 0 auto; padding: 40px 52px 36px; border-radius: 36px; background: #fff; border: 4px solid var(--edge); box-shadow: 0 8px 0 var(--edge); }
   .record .glass { box-shadow: 0 4px 0 var(--edge); }
