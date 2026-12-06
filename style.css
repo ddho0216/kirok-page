@@ -270,6 +270,10 @@ section:first-of-type { margin-top: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+/* 로고 */
+.m-logo { display: block; width: 96px; height: auto; margin: -14px 0 6px -6px; }
+.brand img { display: block; height: 62px; width: auto; }
+
 /* 진행 막대, 자동 저장 안내 (공통) */
 .topbar { display: none; }
 .steps-wrap { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
@@ -288,7 +292,10 @@ section:first-of-type { margin-top: 28px; }
     -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
   }
   .topbar-in { max-width: 1160px; margin: 0 auto; padding: 0 40px; height: 68px; display: flex; align-items: center; justify-content: space-between; }
-  .brand { font-size: 21px; font-weight: 800; letter-spacing: -.04em; text-decoration: none; }
+  .brand { text-decoration: none; transition: transform .2s; }
+  .brand:hover { transform: rotate(-3deg) scale(1.04); }
+  .m-logo { display: none; }
+  .topbar-in { height: 84px; }
   .topbar nav { display: flex; gap: 4px; }
   .topbar nav a { padding: 9px 16px; border-radius: 12px; font-size: 15px; font-weight: 600; color: var(--mute); text-decoration: none; transition: background .2s, color .2s; }
   .topbar nav a:hover { color: var(--ink); background: rgba(255, 255, 255, .6); }

@@ -123,6 +123,7 @@
     return `
     <div class="home">
     <div class="col-main">
+    <img class="m-logo" src="brand/logo-web.png" alt="kirok page" width="96" height="65" />
     <header class="head">
       <h1>${md(t)}<span>${wdName(t)}</span></h1>
       <span class="yr">${y}</span>

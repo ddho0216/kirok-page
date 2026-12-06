@@ -1,0 +1,66 @@
+<!DOCTYPE html><html><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Henny+Penny&display=swap" rel="stylesheet">
+<style>body{margin:0;padding:20px;background:transparent}svg{display:block}</style></head><body>
+<svg id="logo" xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+<defs>
+ <pattern id="dots" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#ff78c4"/><circle cx="1.25" cy="1.25" r=".75" fill="#fff"/><circle cx="3.75" cy="3.75" r=".75" fill="#fff"/></pattern>
+ <path id="heart" d="M12 21.6 10.3 20C4.2 14.5 0 10.7 0 6.2 0 2.7 2.7 0 6.2 0c2 0 3.9.9 5.8 2.6C13.9.9 15.8 0 17.8 0 21.3 0 24 2.7 24 6.2c0 4.5-4.2 8.3-10.3 13.8z"/>
+</defs>
+<g id="art"></g>
+</svg>
+<svg id="icon" xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><g id="iconart"></g></svg>
+<script>
+const P='#ff78c4', B='#5fcdf5', EDGE='#fde1f0';
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,parent)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(parent||art).appendChild(e);return e;};
+const art=document.getElementById('art');
+function word(txt,x,y,size,colors,thick){
+  const base={x,y,'font-family':'Henny Penny','font-size':size,'stroke-linejoin':'round','stroke-linecap':'round'};
+  const g=el('g',{});
+  el('text',{...base,fill:EDGE,stroke:EDGE,'stroke-width':size*.42},g).textContent=txt;
+  el('text',{...base,fill:'#fff',stroke:'#fff','stroke-width':size*.28},g).textContent=txt;
+  const t=el('text',{...base},g);
+  [...txt].forEach((c,i)=>{const s=el('tspan',{fill:colors[i%colors.length],stroke:colors[i%colors.length],'stroke-width':thick},t);s.textContent=c;});
+  return t;
+}
+function heart(cx,cy,w,fill,parent,rot=0){
+  const s=w/24; const g=el('g',{transform:`translate(${cx} ${cy}) rotate(${rot}) scale(${s}) translate(-12 -11)`},parent);
+  el('use',{href:'#heart',fill:EDGE,stroke:EDGE,'stroke-width':12/s*.9,'stroke-linejoin':'round'},g);
+  el('use',{href:'#heart',fill:'#fff',stroke:'#fff','stroke-width':7/s*.9,'stroke-linejoin':'round'},g);
+  el('use',{href:'#heart',fill},g);
+}
+function clover(cx,cy,r,parent){
+  const g=el('g',{},parent);
+  // 바깥 테두리 층을 먼저 모두 깔고, 그 위에 꽃잎
+  for(const layer of [[EDGE,26],['#fff',15],[B,0]]){
+    for(let a=0;a<360;a+=90){
+      const s=r/24, rad=a*Math.PI/180, x=cx+Math.sin(rad)*r*.55, y=cy-Math.cos(rad)*r*.55;
+      const h=el('g',{transform:`translate(${x} ${y}) rotate(${a}) scale(${s}) translate(-12 -11)`},g);
+      el('use',{href:'#heart',fill:layer[0],stroke:layer[0],'stroke-width':layer[1]/s,'stroke-linejoin':'round'},h);
+    }
+  }
+}
+document.fonts.load('240px "Henny Penny"').then(()=>{
+  const main=word('kirok',90,300,250,[P,B,P,B,P],2);
+  word('page',430,450,130,[B],1.5);
+  // i 위에 물방울 하트
+  const eo=main.getExtentOfChar(3);
+  el('ellipse',{cx:eo.x+eo.width/2,cy:eo.y+eo.height*0.62,rx:eo.width*0.32,ry:eo.height*0.24,fill:'#fff'},main.parentNode).parentNode.insertBefore(main.parentNode.lastChild, main);
+  const ext=main.getExtentOfChar(1);
+  heart(ext.x+ext.width/2, ext.y+ext.height*0.27, 70,'url(#dots)', art, -10);
+  clover(760,425,40,art);
+  const bb=art.getBBox(); const m=100;
+  const svg=document.getElementById('logo');
+  svg.setAttribute('viewBox',`${bb.x-m} ${bb.y-m} ${bb.width+2*m} ${bb.height+2*m}`);
+  svg.setAttribute('width',Math.round(bb.width+2*m)); svg.setAttribute('height',Math.round(bb.height+2*m));
+  // 아이콘: k 한 글자 + 하트
+  const ia=document.getElementById('iconart');
+  el('rect',{width:512,height:512,rx:116,fill:'#fff5fa'},ia);
+  const base={x:240,y:390,'text-anchor':'middle','font-family':'Henny Penny','font-size':360,'stroke-linejoin':'round'};
+  el('text',{...base,fill:EDGE,stroke:EDGE,'stroke-width':120},ia).textContent='k';
+  el('text',{...base,fill:'#fff',stroke:'#fff','stroke-width':70},ia).textContent='k';
+  el('text',{...base,fill:P,stroke:P,'stroke-width':2},ia).textContent='k';
+  heart(378,140,96,'url(#dots)',ia,12);
+  document.body.dataset.ready='1';
+});
+</script></body></html>
