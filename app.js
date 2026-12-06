@@ -121,6 +121,8 @@
     const left = diffDays(keyOf(new Date(y, 11, 31)), t);
 
     return `
+    <div class="home">
+    <div class="col-main">
     <header class="head">
       <h1>${md(t)}<span>${wdName(t)}</span></h1>
       <span class="yr">${y}</span>
@@ -147,15 +149,17 @@
       <p class="goal-left">올해 ${left}일 남았어요.</p>
     </section>
 
-    ${ddaySection()}
     ${praiseSection(t)}
-
-    <section>
+    </div>
+    <aside class="col-side">
+    <section class="cal-sec">
       <h3>${calCursor.m + 1}월</h3>
       ${calendar()}
     </section>
-
+    ${ddaySection()}
     ${yearSection()}
+    </aside>
+    </div>
     `;
   }
 
@@ -255,13 +259,15 @@
       ${k < todayKey() ? `<a class="nav-btn" href="#/${kind}/${addDays(k, 1)}" aria-label="다음날">›</a>` : '<span class="nav-btn ghost"></span>'}
     </header>`;
 
-  const steps = (labels) => `<div class="steps">${labels.map((l, i) => `<button class="${i === page ? 'on' : i < page ? 'done' : ''}" data-act="goto" data-p="${i}">${l}</button>`).join('')}</div>`;
+  const progress = (total) => `<div class="progress" aria-label="${total}단계 중 ${page + 1}단계"><span style="width:${((page + 1) / total) * 100}%"></span></div><span class="progress-n">${page + 1}/${total}</span>`;
+  const steps = (labels) => `<div class="steps-wrap">${progress(labels.length)}</div><div class="steps">${labels.map((l, i) => `<button class="${i === page ? 'on' : i < page ? 'done' : ''}" data-act="goto" data-p="${i}">${l}</button>`).join('')}</div>`;
 
   const pager = (total, finishLabel) => `
     <div class="pager glass">
       <button class="btn ghost" data-act="prev" ${page === 0 ? 'disabled' : ''}>이전</button>
-      ${page < total - 1 ? '<button class="btn" data-act="next">다음</button>' : `<button class="btn" data-act="finish">${finishLabel}</button>`}
-    </div>`;
+      ${page < total - 1 ? '<button class="btn" data-act="next">기록하고 다음</button>' : `<button class="btn" data-act="finish">${finishLabel}</button>`}
+    </div>
+    <p class="autosave">쓰는 내용은 이 브라우저에 바로 저장돼요. 중간에 나갔다 와도 그대로 있어요.</p>`;
 
   // ---------- 아침 ----------
   function taskEditor(k) {
@@ -312,7 +318,7 @@
             ${check(`days.${k}.morning.medDone`, d.medDone && d.medMin ? `명상 했어요 (${d.medMin}분)` : '명상 했어요')}
           </div>
         </section>
-        <section>
+        <section class="pair">
           ${field(`days.${k}.morning.memory`, '즐거운 기억', { rows: 4, ph: '떠올리면 웃음이 나는 장면 하나' })}
           ${field(`days.${k}.morning.why`, '그 기억이 좋은 이유', { rows: 3, ph: '왜 그 순간이 좋았을까요' })}
         </section>`;
@@ -336,7 +342,7 @@
           ${check(`days.${k}.morning.reminded`, '다시 읽고 마음에 새겼어요')}
         </section>`;
     }
-    return `${pageHead(k, 'morning')}${steps(['명상과 기억', '오늘의 일', '어제 다시 보기'])}${body}${pager(3, '아침 마무리')}`;
+    return `<div class="record">${pageHead(k, 'morning')}${steps(['명상과 기억', '오늘의 일', '어제 다시 보기'])}${body}${pager(3, '아침 마무리')}</div>`;
   }
 
   // ---------- 저녁 ----------
@@ -345,7 +351,7 @@
     let body = '';
     if (page === 0) {
       body = `
-        <section>
+        <section class="pair">
           ${field(`days.${k}.evening.good`, '오늘 좋았던 것', { rows: 4, ph: '작아도 괜찮아요' })}
           ${field(`days.${k}.evening.bad`, '오늘 싫었던 것, 버릴 것', { rows: 4, ph: '적고 나면 여기 두고 가요' })}
         </section>`;
@@ -359,8 +365,10 @@
             <li class="review-item glass ${t.done ? 'is-done' : ''}">
               ${check(`days.${k}.morning.tasks.${i}.done`, esc(t.text), 'big')}
               ${t.steps.some((s) => hasText(s.text)) ? `<div class="sub-checks">${t.steps.map((s, j) => hasText(s.text) ? check(`days.${k}.morning.tasks.${i}.steps.${j}.done`, esc(s.text), 'small') : '').join('')}</div>` : ''}
+              <div class="pair">
               ${field(`days.${k}.morning.tasks.${i}.good`, '하고 느낀 좋은 점', { rows: 2 })}
               ${field(`days.${k}.morning.tasks.${i}.bad`, '하고 느낀 싫은 점', { rows: 2 })}
+              </div>
               <div class="reason" ${t.done ? 'hidden' : ''}>${field(`days.${k}.morning.tasks.${i}.reason`, '못 했다면, 그 이유', { rows: 2 })}</div>
             </li>`).join('')}</ul>` : `<p class="empty">아침에 적어둔 일이 없어요. <a class="link" href="#/morning/${k}">아침 기록으로 가기</a></p>`}
         </section>
@@ -371,12 +379,13 @@
         ${praiseSection(k)}
         <p class="err" id="finish-err" hidden>칭찬을 하나 이상 적어야 마무리할 수 있어요.</p>`;
     }
-    return `${pageHead(k, 'evening')}${steps(['좋았던 것', '돌아보기', '내일에게'])}${body}${pager(3, '하루 마무리')}`;
+    return `<div class="record">${pageHead(k, 'evening')}${steps(['좋았던 것', '돌아보기', '내일에게'])}${body}${pager(3, '하루 마무리')}</div>`;
   }
 
   // ---------- 설정 ----------
   function viewSettings() {
     return `
+      <div class="record">
       <header class="head"><h1>설정</h1></header>
       <section>
         <h3>매일 챙겨 먹을 것</h3>
@@ -392,7 +401,8 @@
           <button class="btn" data-act="export">백업 내려받기</button>
           <label class="btn ghost">불러오기<input type="file" accept="application/json" data-act="import" hidden /></label>
         </div>
-      </section>`;
+      </section>
+      </div>`;
   }
 
   // ---------- 날짜 상세 ----------
@@ -445,7 +455,7 @@
     const k = arg && /^\d{4}-\d{2}-\d{2}$/.test(arg) && arg <= todayKey() ? arg : todayKey();
     const r = `${tab}/${k}`;
     if (r !== lastRoute) { page = 0; lastRoute = r; }
-    $$('.tab a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
+    $$('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
     app.dataset.view = tab;
     app.dataset.day = k;
     app.innerHTML = tab === 'morning' ? viewMorning(k) : tab === 'evening' ? viewEvening(k) : tab === 'settings' ? viewSettings() : viewHome();
