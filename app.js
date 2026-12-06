@@ -421,13 +421,29 @@
             </li>`).join('')}</ul>` : `<p class="empty">아침에 적어둔 일이 없어요. <a class="link" href="#/morning/${k}">아침 기록으로 가기</a></p>`}
         </section>
         <section><h3>챙겨 먹은 것 <span class="hint">${foodsDone}/${S.foods.length}</span></h3>${foodChecks(k)}</section>`;
+    } else if (page === 2) {
+      const th = dd.evening.thanks?.length ? dd.evening.thanks : (dd.evening.thanks = ['', '', '']);
+      body = `
+        <section class="praise thanks">
+          <h3>오늘 감사한 것 <span class="hint">작은 것도 좋아요</span></h3>
+          <ol>
+            ${th.map((x, i) => `
+              <li>
+                <i>${i + 1}</i>
+                <input data-bind="days.${k}.evening.thanks.${i}" value="${esc(x)}" placeholder="${['오늘 고마웠던 사람', '오늘 고마웠던 순간', '오늘 고마운 나의 모습'][i] || '하나 더'}" aria-label="감사 ${i + 1}" />
+                ${th.length > 1 ? `<button class="x" data-act="thanks-del" data-day="${k}" data-i="${i}" aria-label="감사 ${i + 1} 삭제">×</button>` : ''}
+              </li>`).join('')}
+          </ol>
+          <button class="add" data-act="thanks-add" data-day="${k}">+ 감사 추가</button>
+        </section>
+        <section>${field(`days.${k}.evening.thanksNote`, '감사일기', { rows: 5, ph: '왜 고마웠는지, 그때 어떤 기분이었는지 자유롭게' })}</section>`;
     } else {
       body = `
         <section>${field(`days.${k}.evening.tomorrow`, '내일 아침의 나에게', { rows: 5, ph: '내일 아침에 꼭 다시 봤으면 하는 말' })}</section>
         ${praiseSection(k)}
         <p class="err" id="finish-err" hidden>칭찬을 하나 이상 적어야 마무리할 수 있어요.</p>`;
     }
-    return `<div class="record is-pm">${pageHead(k, 'evening')}${steps(['좋았던 것', '돌아보기', '내일에게'])}${body}${pager(3, '하루 마무리')}</div>`;
+    return `<div class="record is-pm">${pageHead(k, 'evening')}${steps(['좋았던 것', '돌아보기', '감사일기', '내일에게'])}${body}${pager(4, '하루 마무리')}</div>`;
   }
 
   // ---------- 설정 ----------
@@ -482,7 +498,9 @@
       foods.length ? `<div class="read"><span>챙겨 먹은 것</span><p>${foods.join(', ')}</p></div>` : '',
     ].join('');
     const eveningHtml = [
-      blk('좋았던 것', e.good), blk('버릴 것', e.bad), blk('내일 아침의 나에게', e.tomorrow),
+      blk('좋았던 것', e.good), blk('버릴 것', e.bad),
+      (e.thanks || []).some(hasText) ? `<div class="read"><span>감사한 것</span><ol>${e.thanks.filter(hasText).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '',
+      blk('감사일기', e.thanksNote), blk('내일 아침의 나에게', e.tomorrow),
       praises.length ? `<div class="read"><span>칭찬</span><ol>${praises.map((p) => `<li>${esc(p)}</li>`).join('')}</ol></div>` : '',
     ].join('');
     return `${title}
@@ -563,6 +581,8 @@
     const handlers = {
       'dday-del': () => { S.ddays = S.ddays.filter((d) => d.id !== b.dataset.id); },
       'praise-add': () => { day(k).praises.push(''); return 'focus-praise'; },
+      'thanks-add': () => { (day(k).evening.thanks ??= []).push(''); return 'focus-praise'; },
+      'thanks-del': () => { day(k).evening.thanks.splice(i, 1); },
       'praise-del': () => { day(k).praises.splice(i, 1); },
       'cal-prev': () => { if (--calCursor.m < 0) { calCursor.m = 11; calCursor.y--; } },
       'cal-next': () => { if (++calCursor.m > 11) { calCursor.m = 0; calCursor.y++; } },
