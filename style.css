@@ -292,7 +292,7 @@ input[type='date'] { width: auto; }
 /* 하단 탭 (모바일) */
 .topbar { display: none; }
 .tab { position: fixed; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 2px; padding: 6px; border-radius: 99px; width: max-content; white-space: nowrap; }
-.tab a { padding: 9px 19px; border-radius: 99px; font-family: var(--title); font-size: 16px; color: var(--mute); text-decoration: none; transition: background .2s, color .2s; }
+.tab a { display: inline-flex; align-items: center; justify-content: center; height: 40px; line-height: 1; padding: 0 19px; border-radius: 99px; font-family: var(--title); font-size: 16px; color: var(--mute); text-decoration: none; transition: background .2s, color .2s; }
 .tab a.on { background: var(--pink-btn); color: #fff; }
 .tab a[data-tab='evening'].on { background: var(--sky-btn); }
 
@@ -310,7 +310,7 @@ input[type='date'] { width: auto; }
 
 @media (max-width: 380px) {
   main { padding-left: 14px; padding-right: 14px; }
-  .tab a { padding: 9px 14px; }
+  .tab a { padding: 0 14px; }
 }
 
 /* ===== 데스크톱 ===== */
@@ -322,10 +322,11 @@ input[type='date'] { width: auto; }
   .brand { text-decoration: none; transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
   .brand:hover { transform: rotate(-4deg) scale(1.06); }
   .topbar nav { display: flex; gap: 6px; }
-  .topbar nav a { padding: 9px 20px; border-radius: 99px; font-family: var(--title); font-size: 18px; color: var(--mute); text-decoration: none; transition: background .2s, color .2s; }
+  .topbar nav { align-items: center; }
+  .topbar nav a { display: inline-flex; align-items: center; justify-content: center; height: 44px; line-height: 1; padding: 0 20px; border-radius: 99px; font-family: var(--title); font-size: 18px; color: var(--mute); text-decoration: none; transition: background .2s, color .2s; }
   .topbar nav a:hover { color: var(--pink-text); background: var(--pink-faint); }
-  .topbar nav a.on { background: var(--pink-btn); color: #fff; box-shadow: 0 3px 0 #b8336f; }
-  .topbar nav a[data-tab='evening'].on { background: var(--sky-btn); box-shadow: 0 3px 0 #1b7ea6; }
+  .topbar nav a.on { background: var(--pink-btn); color: #fff; }
+  .topbar nav a[data-tab='evening'].on { background: var(--sky-btn); }
 
   main { max-width: 1160px; padding: 44px 40px 96px; }
   .home { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 48px; align-items: start; }
