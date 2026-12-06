@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko" data-week-start="mon">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A. 글래스</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<style>
+  :root { --ink: #2b1a20; --mute: #8d7178; --rose: #d9476e; --rose-2: #f3b8c8; --line: rgba(80, 30, 45, .1); }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Pretendard Variable', Pretendard, sans-serif; color: var(--ink); background: #fbf4f6; min-height: 100dvh; letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+  .bg::before, .bg::after { content: ''; position: absolute; border-radius: 50%; filter: blur(60px); }
+  .bg::before { width: 340px; height: 340px; background: #f9c9d6; top: -80px; right: -120px; }
+  .bg::after { width: 300px; height: 300px; background: #ffe0d2; top: 420px; left: -140px; opacity: .8; }
+  .page { max-width: 430px; margin: 0 auto; padding: 54px 22px 120px; }
+
+  .glass { background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(255,255,255,.38)); border: 1px solid rgba(255,255,255,.9);
+    box-shadow: inset 0 1px 0 #fff, 0 20px 50px -24px rgba(190, 70, 105, .35); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); border-radius: 26px; }
+
+  header { display: flex; align-items: baseline; justify-content: space-between; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -.035em; }
+  h1 span { color: var(--mute); font-weight: 500; margin-left: 6px; font-size: 20px; }
+  .yr { font-size: 13px; color: var(--mute); }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); margin: 22px 0 26px; }
+  .w { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .w small { font-size: 11px; color: var(--mute); }
+  .w b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+  .w.full b { background: var(--rose); color: #fff; }
+  .w.am b { background: linear-gradient(var(--rose-2) 50%, transparent 50%); }
+  .w.pm b { background: linear-gradient(transparent 50%, var(--rose-2) 50%); }
+  .w.today b { box-shadow: inset 0 0 0 1.5px var(--rose); color: var(--rose); }
+
+  .today { padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .slot { padding: 16px 16px 14px; border-radius: 20px; }
+  .slot.on { background: var(--ink); color: #fff; }
+  .slot h2 { font-size: 17px; font-weight: 650; }
+  .slot p { font-size: 12.5px; opacity: .65; margin-top: 2px; }
+  .slot .go { display: inline-block; margin-top: 18px; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 99px; background: #fff; color: var(--ink); }
+  .slot:not(.on) .go { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--mute); }
+
+  .note { margin: 30px 4px 0; padding-left: 14px; border-left: 2px solid var(--rose-2); }
+  .note small { font-size: 12px; color: var(--mute); }
+  .note p { font-size: 17px; line-height: 1.55; margin-top: 4px; }
+
+  section { margin-top: 40px; }
+  h3 { font-size: 13px; color: var(--mute); font-weight: 600; margin-bottom: 12px; padding: 0 4px; }
+
+  .goal { padding: 0 4px; }
+  .goal strong { display: block; font-size: 26px; line-height: 1.3; letter-spacing: -.035em; font-weight: 700; }
+  .goal p { color: var(--mute); font-size: 14px; margin-top: 8px; }
+
+  .ddays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dd { padding: 16px 18px; }
+  .dd b { display: block; font-size: 30px; letter-spacing: -.04em; font-weight: 700; color: var(--rose); font-variant-numeric: tabular-nums; }
+  .dd span { font-size: 14px; }
+  .dd small { display: block; font-size: 12px; color: var(--mute); }
+
+  .praise li { list-style: none; display: flex; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--line); font-size: 15.5px; }
+  .praise li i { font-style: normal; color: var(--rose); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 2px; }
+  .praise li.empty { color: #b9a0a7; }
+  .add { margin-top: 10px; padding: 0 4px; font-size: 14px; color: var(--rose); font-weight: 600; }
+
+  .cal { padding: 18px 16px; }
+  .cal-h { display: flex; justify-content: space-between; align-items: center; padding: 0 6px 12px; font-weight: 650; }
+  .cal-h span { color: var(--mute); font-weight: 400; font-size: 13px; }
+  [data-cal] { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; text-align: center; }
+  .wd { font-size: 11px; color: var(--mute); padding-bottom: 4px; }
+  .d b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 14px; font-weight: 500; }
+  .d.full b { background: var(--rose); color: #fff; }
+  .d.am b { background: linear-gradient(var(--rose-2) 50%, transparent 50%); }
+  .d.pm b { background: linear-gradient(transparent 50%, var(--rose-2) 50%); }
+  .d.today b { box-shadow: inset 0 0 0 1.5px var(--rose); font-weight: 700; }
+  .d.future { color: #c3aeb4; }
+
+  .tab { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; padding: 5px; border-radius: 99px; }
+  .tab a { padding: 10px 20px; border-radius: 99px; font-size: 14px; font-weight: 600; color: var(--mute); text-decoration: none; }
+  .tab a.on { background: var(--ink); color: #fff; }
+  body { word-break: keep-all; }
+  nav, .tab, .tabbar, .nav, .foot { white-space: nowrap; }
+  .tab { width: max-content; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<main class="page">
+  <header><h1>12월 6일<span>일요일</span></h1><span class="yr">2026</span></header>
+  <div class="week" data-week></div>
+
+  <div class="today glass">
+    <div class="slot on"><h2>아침</h2><p>명상부터 시작해요</p><span class="go">쓰기</span></div>
+    <div class="slot"><h2>저녁</h2><p>하루를 닫는 시간</p><span class="go">저녁에 열려요</span></div>
+  </div>
+
+  <div class="note"><small>어젯밤의 내가</small><p>천천히 해도 괜찮아. 오늘은 물 많이 마시기.</p></div>
+
+  <section class="goal"><h3>2026년 목표</h3><strong>네트워크 엔지니어로<br />취업하기</strong><p>CCNA 합격, 포트폴리오 3개. 올해 25일 남았어요.</p></section>
+
+  <section><h3>디데이</h3>
+    <div class="ddays">
+      <div class="dd glass"><b>D-24</b><span>CCNA 시험</span><small>12월 30일</small></div>
+      <div class="dd glass"><b>D-60</b><span>학원 수료</span><small>2월 4일</small></div>
+    </div>
+  </section>
+
+  <section class="praise"><h3>오늘의 칭찬</h3>
+    <ol style="padding:0"><li><i>1</i>알람 끄고 바로 일어났다</li><li class="empty"><i>2</i>하나 더 적어볼까요</li></ol>
+    <p class="add">+ 칭찬 추가</p>
+  </section>
+
+  <section><h3>12월</h3>
+    <div class="cal glass"><div class="cal-h">2026년 12월<span>6일 중 5일 채움</span></div><div data-cal></div></div>
+  </section>
+</main>
+<nav class="tab glass"><a class="on">오늘</a><a>아침</a><a>저녁</a><a>설정</a></nav>
+<script src="mock.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>E. 프린세스</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --bg: #fbecef; --ink: #5a2236; --berry: #a8395c; --rose: #e9a9bb; --blush: #f6d4dd; --cream: #fff9f9; --mute: #a07887; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Pretendard Variable', Pretendard, sans-serif; color: var(--ink); background: linear-gradient(#fdf3f5, var(--bg) 40%); min-height: 100dvh; -webkit-font-smoothing: antialiased; }
+  .serif { font-family: 'Nanum Myeongjo', serif; }
+  .page { max-width: 430px; margin: 0 auto; padding: 36px 24px 120px; text-align: center; }
+
+  .arch { position: relative; margin: 0 auto; width: 100%; padding: 56px 26px 26px; border-radius: 999px 999px 28px 28px / 190px 190px 28px 28px; background: var(--cream);
+    box-shadow: 0 0 0 1px var(--rose), 0 0 0 7px var(--cream), 0 0 0 8px var(--blush), 0 30px 60px -30px rgba(168, 57, 92, .45); }
+  .arch .m { font-size: 13px; letter-spacing: .3em; color: var(--mute); }
+  .arch h1 { font-size: 64px; font-weight: 800; line-height: 1; margin: 8px 0 4px; letter-spacing: -.02em; }
+  .arch .w { font-size: 16px; color: var(--berry); }
+  .arch .msg { margin: 22px auto 0; max-width: 260px; font-size: 15px; line-height: 1.7; }
+  .arch .msg small { display: block; font-size: 12px; color: var(--mute); margin-bottom: 2px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 24px; }
+  .btns span { padding: 13px 0; border-radius: 99px; font-size: 15px; font-weight: 600; }
+  .btns .on { background: var(--berry); color: #fff; }
+  .btns .off { box-shadow: inset 0 0 0 1px var(--rose); color: var(--mute); }
+
+  .title { display: flex; align-items: center; gap: 12px; margin: 44px 0 16px; font-family: 'Nanum Myeongjo', serif; font-weight: 700; font-size: 16px; color: var(--berry); }
+  .title::before, .title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--rose)); }
+  .title::after { transform: scaleX(-1); }
+
+  .goal { font-family: 'Nanum Myeongjo', serif; font-size: 25px; font-weight: 800; line-height: 1.4; }
+  .goal-sub { color: var(--mute); font-size: 14px; margin-top: 6px; }
+
+  .dd { display: flex; justify-content: center; gap: 14px; }
+  .oval { width: 138px; padding: 20px 0 16px; border-radius: 50%; background: var(--cream); box-shadow: 0 0 0 1px var(--rose), 0 0 0 4px var(--cream), 0 0 0 5px var(--blush); }
+  .oval b { display: block; font-family: 'Nanum Myeongjo', serif; font-size: 30px; font-weight: 800; color: var(--berry); }
+  .oval span { font-size: 13px; }
+
+  .praise { text-align: left; background: var(--cream); border-radius: 24px; padding: 6px 20px; box-shadow: 0 0 0 1px var(--blush); }
+  .praise li { list-style: none; display: grid; grid-template-columns: 30px 1fr; padding: 14px 0; font-size: 15.5px; }
+  .praise li + li { border-top: 1px dashed var(--blush); }
+  .praise i { font-family: 'Nanum Myeongjo', serif; color: var(--berry); font-style: italic; }
+  .praise .ph { color: #c9a9b3; }
+  .more { display: inline-block; margin-top: 14px; padding: 9px 18px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--rose); color: var(--berry); font-size: 14px; font-weight: 600; }
+
+  .cal { background: var(--cream); border-radius: 28px; padding: 18px 14px; box-shadow: 0 0 0 1px var(--blush); }
+  .cal-h { font-family: 'Nanum Myeongjo', serif; font-weight: 700; margin-bottom: 10px; }
+  [data-cal] { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; }
+  .wd { font-size: 11px; color: var(--mute); }
+  .d b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 14px; font-weight: 500; }
+  .d.full b { background: var(--berry); color: #fff; }
+  .d.am b { background: linear-gradient(var(--blush) 50%, transparent 50%); }
+  .d.pm b { background: linear-gradient(transparent 50%, var(--blush) 50%); }
+  .d.today b { box-shadow: 0 0 0 1px var(--berry), 0 0 0 3px var(--cream), 0 0 0 4px var(--rose); font-weight: 700; }
+  .d.future { color: #cdb3bb; }
+
+  .tab { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 6px; border-radius: 99px; background: rgba(255, 249, 249, .9); box-shadow: 0 0 0 1px var(--blush), 0 14px 30px -14px rgba(168,57,92,.4); backdrop-filter: blur(12px); }
+  .tab span { padding: 10px 18px; border-radius: 99px; font-size: 14px; color: var(--mute); font-weight: 600; }
+  .tab .on { background: var(--berry); color: #fff; }
+  body { word-break: keep-all; }
+  nav, .tab, .tabbar, .nav, .foot { white-space: nowrap; }
+  .tab { width: max-content; }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="arch">
+    <p class="m">DECEMBER</p>
+    <h1 class="serif">6</h1>
+    <p class="w serif">일요일</p>
+    <p class="msg"><small>어젯밤의 내가 남긴 말</small>천천히 해도 괜찮아.<br />오늘은 물 많이 마시기.</p>
+    <div class="btns"><span class="on">아침 쓰기</span><span class="off">저녁 쓰기</span></div>
+  </div>
+
+  <h2 class="title">올해의 목표</h2>
+  <p class="goal">네트워크 엔지니어로<br />취업하기</p>
+  <p class="goal-sub">CCNA 합격, 포트폴리오 3개</p>
+
+  <h2 class="title">기다리는 날</h2>
+  <div class="dd"><div class="oval"><b>D-24</b><span>CCNA 시험</span></div><div class="oval"><b>D-60</b><span>학원 수료</span></div></div>
+
+  <h2 class="title">오늘의 칭찬</h2>
+  <ol class="praise"><li><i>i.</i>알람 끄고 바로 일어났다</li><li class="ph"><i>ii.</i>하나 더 적어볼까요</li></ol>
+  <span class="more">칭찬 더하기</span>
+
+  <h2 class="title">12월의 기록</h2>
+  <div class="cal"><div data-cal></div></div>
+</main>
+<nav class="tab"><span class="on">오늘</span><span>아침</span><span>저녁</span><span>설정</span></nav>
+<script src="mock.js"></script>
+</body>
+</html>

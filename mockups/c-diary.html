@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>C. 다이어리</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Myeongjo:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --paper: #f7eeee; --ink: #3b2428; --wine: #8e2f45; --rule: rgba(142, 47, 69, .16); --mute: #8a6c72; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: 'Gowun Batang', serif; color: var(--ink); background: #e9dcdd; -webkit-font-smoothing: antialiased; }
+  .sheet { max-width: 430px; margin: 0 auto; min-height: 100dvh; padding: 40px 22px 110px 44px; position: relative;
+    background: linear-gradient(90deg, transparent 30px, rgba(142,47,69,.35) 30px, rgba(142,47,69,.35) 31px, transparent 31px),
+      linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 30px, var(--paper);
+    box-shadow: 0 0 0 1px rgba(80,40,45,.08), 0 30px 60px -30px rgba(80,30,40,.4); }
+
+  .head { display: grid; grid-template-columns: repeat(4, auto) 1fr; border: 1px solid var(--ink); margin-bottom: 24px; background: var(--paper); }
+  .head div { padding: 6px 10px; border-right: 1px solid var(--ink); text-align: center; }
+  .head div:last-child { border-right: 0; text-align: left; }
+  .head small { display: block; font-size: 9px; letter-spacing: .1em; color: var(--mute); }
+  .head b { font-family: 'Nanum Myeongjo', serif; font-size: 22px; font-weight: 800; }
+  .head .wd b { color: var(--wine); }
+
+  .label { display: inline-block; font-size: 12px; border: 1px solid var(--wine); color: var(--wine); padding: 1px 8px; margin: 26px 0 8px; background: var(--paper); }
+  .line { font-size: 16px; line-height: 30px; min-height: 30px; }
+  .line.faint { color: #b89da2; }
+
+  .goal { font-family: 'Nanum Myeongjo', serif; font-weight: 800; font-size: 24px; line-height: 30px; letter-spacing: -.02em; }
+  .goal-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+  .stamp { flex: none; width: 84px; height: 84px; border-radius: 50%; border: 2px solid var(--wine); color: var(--wine); display: grid; place-items: center; text-align: center; transform: rotate(-8deg); margin-top: 6px; background: rgba(247,238,238,.7); }
+  .stamp b { font-family: 'Nanum Myeongjo', serif; font-size: 22px; font-weight: 800; display: block; line-height: 1; }
+  .stamp small { font-size: 10px; display: block; margin-top: 3px; }
+  .stamp::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid var(--wine); }
+
+  .tick { display: flex; gap: 10px; align-items: center; line-height: 30px; font-size: 16px; }
+  .tick i { width: 14px; height: 14px; border: 1px solid var(--ink); flex: none; position: relative; }
+  .tick i.x { background: var(--wine); border-color: var(--wine); box-shadow: inset 0 0 0 2px var(--paper); }
+
+  .rituals { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ink); background: var(--paper); margin-top: 4px; }
+  .rituals div { padding: 10px 12px; }
+  .rituals div + div { border-left: 1px solid var(--ink); }
+  .rituals b { font-family: 'Nanum Myeongjo', serif; font-size: 17px; }
+  .rituals p { font-size: 12.5px; color: var(--mute); }
+  .rituals .open { background: var(--wine); color: var(--paper); }
+  .rituals .open p { color: rgba(255,255,255,.75); }
+
+  .dds { display: flex; gap: 20px; line-height: 30px; }
+  .dds b { color: var(--wine); font-family: 'Nanum Myeongjo', serif; font-size: 18px; margin-right: 6px; }
+
+  [data-cal] { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 1px solid var(--ink); border-left: 1px solid var(--ink); background: var(--paper); margin-top: 4px; }
+  [data-cal] > span { border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 36px; padding: 2px 4px; font-size: 12px; position: relative; }
+  [data-cal] .wd { height: 22px; text-align: center; font-size: 11px; background: rgba(142,47,69,.08); }
+  [data-cal] .wd:first-child { color: var(--wine); }
+  .d.future { color: #b89da2; }
+  .d.full::after, .d.am::after, .d.pm::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--wine); }
+  .d.full::after { background: var(--wine); }
+  .d.am::after { background: linear-gradient(var(--wine) 50%, transparent 50%); }
+  .d.pm::after { background: linear-gradient(transparent 50%, var(--wine) 50%); }
+  .d.today { background: rgba(142,47,69,.1); }
+  .d.today b { color: var(--wine); text-decoration: underline; }
+
+  .foot { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(430px, 100%); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--paper); border-top: 1px solid var(--ink); }
+  .foot span { text-align: center; padding: 14px 0 26px; font-size: 14px; }
+  .foot span + span { border-left: 1px solid var(--rule); }
+  .foot .on { background: var(--ink); color: var(--paper); }
+  body { word-break: keep-all; }
+  nav, .tab, .tabbar, .nav, .foot { white-space: nowrap; }
+  .tab { width: max-content; }
+</style>
+</head>
+<body>
+<main class="sheet">
+  <div class="head">
+    <div><small>YEAR</small><b>2026</b></div><div><small>MONTH</small><b>12</b></div><div><small>DAY</small><b>06</b></div><div class="wd"><small>WEEK</small><b>일</b></div>
+    <div><small>오늘의 마음</small><span style="font-size:13px">맑음</span></div>
+  </div>
+
+  <div class="rituals">
+    <div class="open"><b>아침 쓰기</b><p>명상, 즐거운 기억</p></div>
+    <div><b>저녁 쓰기</b><p>좋았던 것, 버릴 것</p></div>
+  </div>
+
+  <span class="label">어젯밤 남긴 말</span>
+  <p class="line">천천히 해도 괜찮아. 오늘은 물 많이 마시기.</p>
+
+  <span class="label">올해의 목표</span>
+  <div class="goal-row">
+    <div><p class="goal">네트워크 엔지니어로<br />취업하기</p><p class="line" style="color:var(--mute)">CCNA 합격, 포트폴리오 3개</p></div>
+    <div class="stamp" style="position:relative"><span><b>D-24</b><small>CCNA 시험</small></span></div>
+  </div>
+  <div class="dds"><span><b>D-60</b>학원 수료</span></div>
+
+  <span class="label">오늘의 칭찬</span>
+  <p class="tick"><i class="x"></i>알람 끄고 바로 일어났다</p>
+  <p class="tick faint" style="color:#b89da2"><i></i>하나 더 적기</p>
+
+  <span class="label">12월</span>
+  <div data-cal></div>
+</main>
+<nav class="foot"><span class="on">오늘</span><span>아침</span><span>저녁</span><span>설정</span></nav>
+<script src="mock.js"></script>
+</body>
+</html>
