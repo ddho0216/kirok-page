@@ -5,17 +5,31 @@
 <title>A. 글래스</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 <style>
-  :root { --ink: #2b1a20; --mute: #8d7178; --rose: #d9476e; --rose-2: #f3b8c8; --line: rgba(80, 30, 45, .1); }
+  :root { --ink: #2b1a20; --mute: #8d7178; --rose: #d9476e; --rose-2: #f3b8c8; --line: rgba(80, 30, 45, .1);
+    --bg: #fbf4f6; --b1: #f9c9d6; --b2: #ffe0d2; --g1: rgba(255,255,255,.72); --g2: rgba(255,255,255,.38); --gb: rgba(255,255,255,.9); --gh: #fff;
+    --sh: rgba(190, 70, 105, .35); --on: #2b1a20; --on-ink: #fff; --chip: #fff; --faint: #b9a0a7; --fut: #c3aeb4; --acc-ink: #fff; }
+  /* 피치 코랄 */
+  [data-c='peach'] { --ink: #2e1c17; --mute: #8e746b; --rose: #e2604a; --rose-2: #f7c3b3; --line: rgba(90, 40, 25, .1); --bg: #fdf5f1; --b1: #ffcfbd; --b2: #ffe7c4; --sh: rgba(200, 90, 60, .32); --on: #2e1c17; --faint: #bfa49a; --fut: #c9b2a9; }
+  /* 벚꽃과 세이지 */
+  [data-c='sage'] { --ink: #23281f; --mute: #7b8274; --rose: #d1577a; --rose-2: #f1c1cf; --line: rgba(40, 55, 35, .1); --bg: #f5f6f1; --b1: #f6cbd7; --b2: #cfe2cc; --sh: rgba(90, 110, 80, .3); --on: #2f3a2b; --faint: #a9ae9f; --fut: #b9bdb1; }
+  /* 모브 */
+  [data-c='mauve'] { --ink: #2a1d25; --mute: #8a7481; --rose: #a7587c; --rose-2: #e4c3d3; --line: rgba(70, 35, 55, .1); --bg: #f7f2f5; --b1: #e9cddf; --b2: #f7dbe2; --sh: rgba(140, 70, 105, .3); --on: #2a1d25; --faint: #b7a3ae; --fut: #c4b3bc; }
+  /* 딸기우유와 버터 */
+  [data-c='milk'] { --ink: #33242a; --mute: #927981; --rose: #ec5583; --rose-2: #ffc4d4; --line: rgba(90, 40, 55, .1); --bg: #fffaf4; --b1: #ffcfdc; --b2: #fff0b3; --sh: rgba(220, 90, 130, .3); --on: #ec5583; --faint: #c3aab1; --fut: #cdb9be; }
+  /* 나이트 */
+  [data-c='night'] { --ink: #f6e8ee; --mute: #ad939d; --rose: #ff8db0; --rose-2: rgba(255,141,176,.38); --line: rgba(255, 220, 232, .12); --bg: #171015; --b1: #6a2442; --b2: #3b2140;
+    --g1: rgba(255,255,255,.10); --g2: rgba(255,255,255,.04); --gb: rgba(255,255,255,.14); --gh: rgba(255,255,255,.18); --sh: rgba(0,0,0,.5); --on: #f6e8ee; --on-ink: #1b1217; --chip: #1b1217; --faint: #75606a; --fut: #6d5a63; --acc-ink: #1b1217; }
+  [data-c='night'] .slot .go { color: #f6e8ee; }
   * { box-sizing: border-box; margin: 0; }
-  body { font-family: 'Pretendard Variable', Pretendard, sans-serif; color: var(--ink); background: #fbf4f6; min-height: 100dvh; letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
+  body { font-family: 'Pretendard Variable', Pretendard, sans-serif; color: var(--ink); background: var(--bg); min-height: 100dvh; letter-spacing: -.01em; -webkit-font-smoothing: antialiased; }
   .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
   .bg::before, .bg::after { content: ''; position: absolute; border-radius: 50%; filter: blur(60px); }
-  .bg::before { width: 340px; height: 340px; background: #f9c9d6; top: -80px; right: -120px; }
-  .bg::after { width: 300px; height: 300px; background: #ffe0d2; top: 420px; left: -140px; opacity: .8; }
+  .bg::before { width: 340px; height: 340px; background: var(--b1); top: -80px; right: -120px; }
+  .bg::after { width: 300px; height: 300px; background: var(--b2); top: 420px; left: -140px; opacity: .8; }
   .page { max-width: 430px; margin: 0 auto; padding: 54px 22px 120px; }
 
-  .glass { background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(255,255,255,.38)); border: 1px solid rgba(255,255,255,.9);
-    box-shadow: inset 0 1px 0 #fff, 0 20px 50px -24px rgba(190, 70, 105, .35); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); border-radius: 26px; }
+  .glass { background: linear-gradient(160deg, var(--g1), var(--g2)); border: 1px solid var(--gb);
+    box-shadow: inset 0 1px 0 var(--gh), 0 20px 50px -24px var(--sh); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%); border-radius: 26px; }
 
   header { display: flex; align-items: baseline; justify-content: space-between; }
   h1 { font-size: 34px; font-weight: 700; letter-spacing: -.035em; }
@@ -26,17 +40,17 @@
   .w { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .w small { font-size: 11px; color: var(--mute); }
   .w b { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
-  .w.full b { background: var(--rose); color: #fff; }
+  .w.full b { background: var(--rose); color: var(--acc-ink); }
   .w.am b { background: linear-gradient(var(--rose-2) 50%, transparent 50%); }
   .w.pm b { background: linear-gradient(transparent 50%, var(--rose-2) 50%); }
   .w.today b { box-shadow: inset 0 0 0 1.5px var(--rose); color: var(--rose); }
 
   .today { padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .slot { padding: 16px 16px 14px; border-radius: 20px; }
-  .slot.on { background: var(--ink); color: #fff; }
+  .slot.on { background: var(--on); color: var(--on-ink); }
   .slot h2 { font-size: 17px; font-weight: 650; }
   .slot p { font-size: 12.5px; opacity: .65; margin-top: 2px; }
-  .slot .go { display: inline-block; margin-top: 18px; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 99px; background: #fff; color: var(--ink); }
+  .slot .go { display: inline-block; margin-top: 18px; font-size: 13px; font-weight: 600; padding: 7px 14px; border-radius: 99px; background: var(--chip); color: var(--on); }
   .slot:not(.on) .go { background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--mute); }
 
   .note { margin: 30px 4px 0; padding-left: 14px; border-left: 2px solid var(--rose-2); }
@@ -58,7 +72,7 @@
 
   .praise li { list-style: none; display: flex; gap: 12px; padding: 13px 4px; border-bottom: 1px solid var(--line); font-size: 15.5px; }
   .praise li i { font-style: normal; color: var(--rose); font-variant-numeric: tabular-nums; font-size: 13px; padding-top: 2px; }
-  .praise li.empty { color: #b9a0a7; }
+  .praise li.empty { color: var(--faint); }
   .add { margin-top: 10px; padding: 0 4px; font-size: 14px; color: var(--rose); font-weight: 600; }
 
   .cal { padding: 18px 16px; }
@@ -67,15 +81,15 @@
   [data-cal] { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; text-align: center; }
   .wd { font-size: 11px; color: var(--mute); padding-bottom: 4px; }
   .d b { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 14px; font-weight: 500; }
-  .d.full b { background: var(--rose); color: #fff; }
+  .d.full b { background: var(--rose); color: var(--acc-ink); }
   .d.am b { background: linear-gradient(var(--rose-2) 50%, transparent 50%); }
   .d.pm b { background: linear-gradient(transparent 50%, var(--rose-2) 50%); }
   .d.today b { box-shadow: inset 0 0 0 1.5px var(--rose); font-weight: 700; }
-  .d.future { color: #c3aeb4; }
+  .d.future { color: var(--fut); }
 
   .tab { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); display: flex; padding: 5px; border-radius: 99px; }
   .tab a { padding: 10px 20px; border-radius: 99px; font-size: 14px; font-weight: 600; color: var(--mute); text-decoration: none; }
-  .tab a.on { background: var(--ink); color: #fff; }
+  .tab a.on { background: var(--on); color: var(--on-ink); }
   body { word-break: keep-all; }
   nav, .tab, .tabbar, .nav, .foot { white-space: nowrap; }
   .tab { width: max-content; }
@@ -113,6 +127,7 @@
   </section>
 </main>
 <nav class="tab glass"><a class="on">오늘</a><a>아침</a><a>저녁</a><a>설정</a></nav>
+<script>document.documentElement.dataset.c = new URLSearchParams(location.search).get('c') || 'rose';</script>
 <script src="mock.js"></script>
 </body>
 </html>
