@@ -7,7 +7,8 @@
   // ---------- 상태 ----------
   const uid = () => Math.random().toString(36).slice(2, 9);
   const defaults = () => ({
-    goal: { title: '', detail: '' },
+    goal: { title: '', detail: '', year: 2027 },
+    events: {},
     ddays: [],
     foods: [
       { id: uid(), name: '물 2L' },
@@ -21,6 +22,8 @@
   let S;
   try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); }
   catch { S = defaults(); }
+  S.goal.year ??= 2027;
+  S.events ??= {};
 
   let saveTimer;
   const save = () => {
@@ -98,6 +101,7 @@
     </label>`;
 
   // ---------- 홈 ----------
+  let selDay = todayKey();
   let calCursor = (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })();
 
   function weekStrip(t) {
@@ -149,7 +153,8 @@
     const isEvening = new Date().getHours() >= 15 || mDone;
     const note = peek(addDays(t, -1))?.evening?.tomorrow;
     const y = new Date().getFullYear();
-    const left = diffDays(keyOf(new Date(y, 11, 31)), t);
+    const gy = S.goal.year;
+    const left = diffDays(keyOf(new Date(gy, 11, 31)), t);
 
     return `
     <div class="home">
@@ -177,17 +182,16 @@
     ${trailSection(t)}
 
     <section class="goal">
-      <h3>${y}년 목표</h3>
-      <textarea class="goal-title" data-bind="goal.title" rows="2" placeholder="올해 꼭 이루고 싶은 한 가지">${esc(S.goal.title)}</textarea>
+      <h3>${gy}년 목표</h3>
+      <textarea class="goal-title" data-bind="goal.title" rows="2" placeholder="${gy}년에 꼭 이루고 싶은 한 가지">${esc(S.goal.title)}</textarea>
       <textarea class="goal-detail" data-bind="goal.detail" rows="1" placeholder="이루면 어떤 모습일까요">${esc(S.goal.detail)}</textarea>
-      <p class="goal-left">올해 ${left}일 남았어요.</p>
+      <p class="goal-left">${gy}년이 끝날 때까지 ${left}일 남았어요.</p>
     </section>
 
-    ${praiseSection(t)}
     </div>
     <aside class="col-side">
     <section class="cal-sec">
-      <h3>${calCursor.m + 1}월</h3>
+      <h3>달력 <span class="hint">날짜를 누르면 일정을 넣을 수 있어요</span></h3>
       ${calendar()}
     </section>
     ${ddaySection()}
@@ -245,24 +249,34 @@
     const t = todayKey();
     let cells = WD_MON.map((w) => `<span class="wd">${w}</span>`).join('');
     for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells += '<span></span>';
-    let filled = 0, upto = 0;
     for (let dd = 1; dd <= daysIn; dd++) {
       const k = keyOf(new Date(y, m, dd));
       const f = fillOf(k);
-      if (k <= t) upto++;
-      if (f) filled++;
-      cells += `<button class="d ${f} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" data-act="open-day" data-day="${k}"><b>${dd}</b></button>`;
+      const ev = (S.events[k] || []).length;
+      cells += `<button class="d ${f} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''} ${k === selDay ? 'sel' : ''} ${ev ? 'has-ev' : ''}" data-act="cal-pick" data-day="${k}" aria-label="${md(k)}${ev ? `, 일정 ${ev}개` : ''}"><b>${dd}</b></button>`;
     }
+    const evs = S.events[selDay] || [];
     return `
     <div class="cal glass">
       <div class="cal-h">
         <button class="nav-btn" data-act="cal-prev" aria-label="이전 달">‹</button>
         <strong>${y}년 ${m + 1}월</strong>
         <button class="nav-btn" data-act="cal-next" aria-label="다음 달">›</button>
-        <span>${upto ? `${upto}일 중 ${filled}일 채움` : ''}</span>
       </div>
       <div class="grid">${cells}</div>
-      <div class="legend"><span><i class="am"></i>아침</span><span><i class="pm"></i>저녁</span><span><i class="full"></i>둘 다</span></div>
+      <div class="legend"><span><i class="am"></i>아침</span><span><i class="pm"></i>저녁</span><span><i class="full"></i>둘 다</span><span><i class="ev"></i>일정</span></div>
+      <div class="cal-day">
+        <div class="cal-day-h">
+          <strong>${md(selDay)} <span>${wdName(selDay)}</span></strong>
+          ${selDay <= t ? `<button class="link-btn" data-act="open-day" data-day="${selDay}">이날 기록 보기</button>` : ''}
+        </div>
+        ${evs.length ? `<ul class="evs">${evs.map((e, i) => `
+          <li><i></i><span>${esc(e.text)}</span><button class="x" data-act="ev-del" data-day="${selDay}" data-i="${i}" aria-label="${esc(e.text)} 삭제">×</button></li>`).join('')}</ul>` : '<p class="empty">아직 일정이 없어요.</p>'}
+        <form class="ev-form" data-act="ev-add" data-day="${selDay}">
+          <input name="text" placeholder="일정 추가" required maxlength="60" aria-label="${md(selDay)} 일정" />
+          <button class="btn" type="submit">추가</button>
+        </form>
+      </div>
     </div>`;
   }
 
@@ -447,7 +461,8 @@
         <a class="btn" href="#/morning/${k}">아침 ${d?.morning?.doneAt ? '고치기' : '쓰기'}</a>
         <a class="btn ghost" href="#/evening/${k}">저녁 ${d?.evening?.doneAt ? '고치기' : '쓰기'}</a>
       </div>` : '';
-    const title = `<h2 class="sheet-title">${md(k)}<span>${wdName(k)}</span></h2>`;
+    const evs = S.events[k] || [];
+    const title = `<h2 class="sheet-title">${md(k)}<span>${wdName(k)}</span></h2>${evs.length ? `<div class="read"><span>일정</span><ul>${evs.map((e) => `<li>${esc(e.text)}</li>`).join('')}</ul></div>` : ''}`;
     if (!d) return `${title}<p class="empty">${k > t ? '아직 오지 않은 날이에요.' : '이 날은 비어 있어요.'}</p>${actions}`;
     const m = d.morning, e = d.evening;
     const blk = (label, v) => hasText(v) ? `<div class="read"><span>${label}</span><p>${nl(v)}</p></div>` : '';
@@ -520,6 +535,16 @@
 
   app.addEventListener('submit', (e) => {
     const f = e.target;
+    if (f.dataset.act === 'ev-add') {
+      e.preventDefault();
+      const text = String(new FormData(f).get('text')).trim();
+      if (!text) return;
+      (S.events[f.dataset.day] ??= []).push({ id: uid(), text });
+      save();
+      rerender();
+      $('.ev-form input')?.focus({ preventScroll: true });
+      return;
+    }
     if (f.dataset.act !== 'dday-add') return;
     e.preventDefault();
     const fd = new FormData(f);
@@ -541,6 +566,8 @@
       'praise-del': () => { day(k).praises.splice(i, 1); },
       'cal-prev': () => { if (--calCursor.m < 0) { calCursor.m = 11; calCursor.y--; } },
       'cal-next': () => { if (++calCursor.m > 11) { calCursor.m = 0; calCursor.y++; } },
+      'cal-pick': () => { selDay = k; },
+      'ev-del': () => { S.events[k].splice(i, 1); if (!S.events[k].length) delete S.events[k]; },
       'open-day': () => { openModal(dayDetail(k)); return 'skip'; },
       'task-add': () => { tasks().push({ id: uid(), text: '', steps: [{ text: '', done: false }], done: false, good: '', bad: '', reason: '' }); return 'focus-task'; },
       'task-del': () => { tasks().splice(i, 1); },
