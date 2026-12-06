@@ -131,11 +131,11 @@
     ${weekStrip(t)}
 
     <div class="today glass">
-      <a class="slot ${!isEvening ? 'on' : ''}" href="#/morning">
+      <a class="slot am ${!isEvening ? 'on' : ''}" href="#/morning">
         <h2>아침</h2><p>${mDone ? '오늘 아침 기록 완료' : '명상부터 시작해요'}</p>
         <span class="go">${mDone ? '다시 보기' : '쓰기'}</span>
       </a>
-      <a class="slot ${isEvening ? 'on' : ''}" href="#/evening">
+      <a class="slot pm ${isEvening ? 'on' : ''}" href="#/evening">
         <h2>저녁</h2><p>${eDone ? '오늘 하루 마무리 완료' : '하루를 닫는 시간'}</p>
         <span class="go">${eDone ? '다시 보기' : '쓰기'}</span>
       </a>
@@ -343,7 +343,7 @@
           ${check(`days.${k}.morning.reminded`, '다시 읽고 마음에 새겼어요')}
         </section>`;
     }
-    return `<div class="record">${pageHead(k, 'morning')}${steps(['명상과 기억', '오늘의 일', '어제 다시 보기'])}${body}${pager(3, '아침 마무리')}</div>`;
+    return `<div class="record is-am">${pageHead(k, 'morning')}${steps(['명상과 기억', '오늘의 일', '어제 다시 보기'])}${body}${pager(3, '아침 마무리')}</div>`;
   }
 
   // ---------- 저녁 ----------
@@ -380,7 +380,7 @@
         ${praiseSection(k)}
         <p class="err" id="finish-err" hidden>칭찬을 하나 이상 적어야 마무리할 수 있어요.</p>`;
     }
-    return `<div class="record">${pageHead(k, 'evening')}${steps(['좋았던 것', '돌아보기', '내일에게'])}${body}${pager(3, '하루 마무리')}</div>`;
+    return `<div class="record is-pm">${pageHead(k, 'evening')}${steps(['좋았던 것', '돌아보기', '내일에게'])}${body}${pager(3, '하루 마무리')}</div>`;
   }
 
   // ---------- 설정 ----------
