@@ -33,7 +33,7 @@
     saveTimer = setTimeout(() => { store.setItem(KEY, JSON.stringify(S)); hooks.afterSave?.(); }, 150);
   };
   // 클라우드 동기화(sync.js)와 주고받는 연결부
-  const hooks = { afterSave: null, login: null, logout: null, verify: null };
+  const hooks = { afterSave: null, login: null, logout: null, password: null, paintAdmin: null };
   let account = { configured: false };
   window.addEventListener('pagehide', () => store.setItem(KEY, JSON.stringify(S)));
 
@@ -458,6 +458,7 @@
       <div class="record">
       <header class="head"><h1>설정</h1></header>
       ${account.configured ? '<section><h3>계정과 동기화</h3><div class="acct-slot" data-place="settings"></div></section>' : ''}
+      ${account.user?.role === 'admin' ? '<section><h3>회원 관리</h3><div class="admin-slot"></div></section>' : ''}
       <section>
         <h3>매일 챙겨 먹을 것</h3>
         <ul class="food-edit">
@@ -523,8 +524,8 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
   // ---------- 계정 ----------
-  const initial = (u) => esc((u.name || u.email || '?').trim().charAt(0).toUpperCase());
-  const STATUS = { syncing: '동기화 중', saved: '저장됨', saving: '저장 중', offline: '오프라인: 연결되면 올라가요', error: '저장 실패: 잠시 후 다시 시도해요', verify: '메일 인증 필요', denied: '승인되지 않은 계정' };
+  const initial = (u) => esc((u.name || '?').trim().charAt(0).toUpperCase());
+  const STATUS = { syncing: '동기화 중', saved: '저장됨', saving: '저장 중', offline: '오프라인: 연결되면 올라가요', error: '저장 실패: 잠시 후 다시 시도해요' };
   function acctHtml(place) {
     const a = account;
     if (!a.configured) return '';
@@ -535,16 +536,17 @@
         <button class="btn" data-act="login">로그인</button></div>`;
     }
     const st = STATUS[a.status] || '';
-    if (a.status === 'verify' && place !== 'settings') return '<button class="acct-btn" data-act="verify">메일 인증하기</button>';
-    if (place === 'top' || place === 'home') return `<span class="acct" title="${esc(a.user.email || '')}"><i>${initial(a.user)}</i><small>${st}</small></span>`;
-    return `<div class="acct-card"><div class="acct"><i>${initial(a.user)}</i><span><b>${esc(a.user.email || '')}</b><small>${st}</small></span></div>
-      <p class="minor">${a.status === 'verify' ? '가입할 때 보낸 메일의 인증 링크를 누르면 기록이 계정에 저장되기 시작해요.'
-        : a.status === 'denied' ? '이 계정은 아직 승인 목록에 없어서 기록을 계정에 저장하지 않아요.'
-        : `${st}. 이 계정으로 로그인한 모든 기기에 같은 기록이 보여요.${a.ephemeral ? ' 이 기기에서는 로그인 유지를 끈 상태라 탭을 닫으면 로그아웃돼요.' : ''}`}</p>
-      <div class="row">${a.status === 'verify' ? '<button class="btn" data-act="verify">메일 인증하기</button>' : ''}<button class="btn ghost" data-act="logout">로그아웃</button></div>
+    if (place === 'top' || place === 'home') return `<span class="acct" title="${esc(a.user.name)}"><i>${initial(a.user)}</i><small>${st}</small></span>`;
+    return `<div class="acct-card"><div class="acct"><i>${initial(a.user)}</i><span><b>${esc(a.user.name)}${a.user.role === 'admin' ? ' <em class="mark on">관리자</em>' : ''}</b><small>${st}</small></span></div>
+      <p class="minor">이 아이디로 로그인한 모든 기기에 같은 기록이 보여요.${a.ephemeral ? ' 이 기기에서는 로그인 유지를 끈 상태라 브라우저를 닫으면 로그아웃돼요.' : ''}</p>
+      <div class="row"><button class="btn ghost" data-act="password">비밀번호 바꾸기</button><button class="btn ghost" data-act="logout">로그아웃</button></div>
       <p class="minor">로그아웃하면 이 브라우저에 남은 기록은 지워져요. 기록은 계정에 그대로 있어요. 남의 컴퓨터에서는 다 쓰고 꼭 로그아웃하세요.</p></div>`;
   }
-  const paintAccount = () => $$('.acct-slot').forEach((el) => { el.innerHTML = acctHtml(el.dataset.place); });
+  const paintAccount = () => {
+    $$('.acct-slot').forEach((el) => { el.innerHTML = acctHtml(el.dataset.place); });
+    const ad = $('.admin-slot');
+    if (ad) hooks.paintAdmin?.(ad);
+  };
   const isEditing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
   let refreshWaiting = false;
   const refresh = () => {
@@ -671,7 +673,7 @@
       export: () => { exportFile(); return 'skip'; },
       login: () => { hooks.login?.(); return 'skip'; },
       logout: () => { hooks.logout?.(); return 'skip'; },
-      verify: () => { hooks.verify?.(); return 'skip'; },
+      password: () => { hooks.password?.(); return 'skip'; },
     };
     const h = handlers[act];
     if (!h) return;
