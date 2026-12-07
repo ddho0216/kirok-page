@@ -28,8 +28,11 @@
   let saveTimer;
   const save = () => {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => localStorage.setItem(KEY, JSON.stringify(S)), 150);
+    saveTimer = setTimeout(() => { localStorage.setItem(KEY, JSON.stringify(S)); hooks.afterSave?.(); }, 150);
   };
+  // 클라우드 동기화(sync.js)와 주고받는 연결부
+  const hooks = { afterSave: null, login: null, logout: null };
+  let account = { configured: false };
   window.addEventListener('pagehide', () => localStorage.setItem(KEY, JSON.stringify(S)));
 
   // ---------- 날짜 ----------
@@ -159,7 +162,7 @@
     return `
     <div class="home">
     <div class="col-main">
-    <img class="m-logo" src="brand/logo-web.png" alt="kirok page" width="96" height="65" />
+    <div class="m-top"><img class="m-logo" src="brand/logo-web.png" alt="kirok page" width="96" height="65" /><div class="acct-slot" data-place="home"></div></div>
     <header class="head">
       <h1>${md(t)}<span>${wdName(t)}</span></h1>
       <span class="yr">${y}</span>
@@ -451,6 +454,7 @@
     return `
       <div class="record">
       <header class="head"><h1>설정</h1></header>
+      ${account.configured ? '<section><h3>계정과 동기화</h3><div class="acct-slot" data-place="settings"></div></section>' : ''}
       <section>
         <h3>매일 챙겨 먹을 것</h3>
         <ul class="food-edit">
@@ -460,7 +464,7 @@
       </section>
       <section>
         <h3>백업</h3>
-        <p class="empty">기록은 지금 쓰는 이 브라우저에만 저장돼요. 기기를 바꾸거나 방문 기록을 지우기 전에 내려받아 두세요.</p>
+        <p class="empty">${account.user ? '기록은 계정에 저장돼요. 따로 한 부 보관하고 싶을 때 내려받으세요.' : '로그인하지 않으면 기록은 지금 쓰는 이 브라우저에만 저장돼요. 기기를 바꾸거나 방문 기록을 지우기 전에 내려받아 두세요.'}</p>
         <div class="row">
           <button class="btn" data-act="export">백업 내려받기</button>
           <label class="btn ghost">불러오기<input type="file" accept="application/json" data-act="import" hidden /></label>
@@ -515,6 +519,44 @@
   modal.addEventListener('click', (e) => { if (e.target === modal || e.target.closest('.sheet-close') || e.target.closest('a')) closeModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
 
+  // ---------- 계정 ----------
+  const initial = (u) => esc((u.name || u.email || '?').trim().charAt(0).toUpperCase());
+  const STATUS = { syncing: '동기화 중', saved: '저장됨', saving: '저장 중', offline: '오프라인: 연결되면 올라가요', error: '저장 실패: 잠시 후 다시 시도해요' };
+  function acctHtml(place) {
+    const a = account;
+    if (!a.configured) return '';
+    if (a.loading) return place === 'settings' ? '<p class="empty">로그인 상태를 확인하는 중이에요.</p>' : '';
+    if (!a.user) {
+      if (place === 'top') return '<button class="acct-btn" data-act="login">구글로 로그인</button>';
+      return `<div class="acct-card"><p>구글로 로그인하면 폰, 컴퓨터, 어디서 열어도 같은 기록이 이어져요.</p>
+        <button class="btn" data-act="login">구글로 로그인</button>${a.err ? `<p class="err">${esc(a.err)}</p>` : ''}</div>`;
+    }
+    const st = STATUS[a.status] || '';
+    if (place === 'top' || place === 'home') return `<span class="acct" title="${esc(a.user.email || '')}"><i>${initial(a.user)}</i><small>${st}</small></span>`;
+    return `<div class="acct-card"><div class="acct"><i>${initial(a.user)}</i><span><b>${esc(a.user.name || '')}</b><small>${esc(a.user.email || '')}</small></span></div>
+      <p class="minor">${st}. 이 계정으로 로그인한 모든 기기에 같은 기록이 보여요.</p>
+      <button class="btn ghost" data-act="logout">로그아웃</button>
+      <p class="minor">로그아웃하면 이 브라우저에 남은 기록은 지워져요. 기록은 계정에 그대로 있어요. 남의 컴퓨터에서는 다 쓰고 꼭 로그아웃하세요.</p></div>`;
+  }
+  const paintAccount = () => $$('.acct-slot').forEach((el) => { el.innerHTML = acctHtml(el.dataset.place); });
+  const isEditing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName); };
+  let refreshWaiting = false;
+  const refresh = () => {
+    if (!isEditing()) return rerender();
+    if (refreshWaiting) return;
+    refreshWaiting = true;
+    app.addEventListener('focusout', () => setTimeout(() => { refreshWaiting = false; refresh(); }, 200), { once: true });
+  };
+  window.kirokApp = {
+    hooks,
+    getState: () => S,
+    setState: (next) => { S = Object.assign(defaults(), next); S.goal.year ??= 2027; S.events ??= {}; localStorage.setItem(KEY, JSON.stringify(S)); },
+    persistLocal: () => localStorage.setItem(KEY, JSON.stringify(S)),
+    refresh,
+    setAccount: (a) => { account = { ...account, ...a }; paintAccount(); },
+    forgetLocal: () => { clearTimeout(saveTimer); localStorage.setItem(KEY, '{}'); S = defaults(); },
+  };
+
   // ---------- 라우팅 ----------
   function route() {
     const [, name = '', arg] = location.hash.split('/');
@@ -526,6 +568,7 @@
     app.dataset.view = tab;
     app.dataset.day = k;
     app.innerHTML = tab === 'morning' ? viewMorning(k) : tab === 'evening' ? viewEvening(k) : tab === 'settings' ? viewSettings() : viewHome();
+    paintAccount();
   }
   const rerender = () => { const y = scrollY; route(); scrollTo(0, y); };
   window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
@@ -603,6 +646,8 @@
       'med-toggle': () => { med.running ? stopMed() : startMed(k); },
       'med-reset': () => { stopMed(); med.left = med.total; },
       export: () => { exportFile(); return 'skip'; },
+      login: () => { hooks.login?.(); return 'skip'; },
+      logout: () => { hooks.logout?.(); return 'skip'; },
     };
     const h = handlers[act];
     if (!h) return;
@@ -673,6 +718,7 @@
       if (!confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')) return;
       S = Object.assign(defaults(), data);
       localStorage.setItem(KEY, JSON.stringify(S));
+      hooks.afterSave?.();
       rerender();
       alert('불러왔어요.');
     }).catch((err) => alert('불러오지 못했어요: ' + err.message));

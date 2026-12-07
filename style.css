@@ -309,6 +309,23 @@ input[type='date'] { width: auto; }
 .food-edit { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .food-edit li { display: flex; gap: 6px; align-items: center; }
 
+/* 계정 */
+.m-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.acct { display: inline-flex; align-items: center; gap: 8px; }
+.acct i { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--pink); color: #fff; font-style: normal; font-family: var(--title); font-size: 16px; }
+.acct small { font-size: 12px; color: var(--mute); }
+.acct span { display: flex; flex-direction: column; }
+.acct b { font-size: 16px; }
+.acct-btn { border: 2.5px solid var(--pink-soft); background: #fff; color: var(--pink-text); font-family: var(--title); font-size: 15px; height: 40px; padding: 0 16px; border-radius: 99px; cursor: pointer; line-height: 1; white-space: nowrap; }
+.acct-btn:hover { background: var(--pink-faint); }
+.acct-card { padding: 18px 20px; border-radius: var(--r); background: #fff; border: 3px solid var(--edge); }
+.acct-card > p:first-child { margin: 0 0 12px; }
+.acct-card .minor { margin: 10px 0; }
+.acct-card .btn { margin-top: 4px; }
+.m-top .acct-slot .acct-card { padding: 10px 12px; border-width: 2.5px; border-radius: 18px; max-width: 220px; }
+.m-top .acct-slot .acct-card p { font-size: 12.5px; margin: 0 0 8px; }
+.m-top .acct-slot .acct-card .btn { padding: 7px 14px; font-size: 14px; margin: 0; }
+
 /* 하단 탭 (모바일) */
 .topbar { display: none; }
 .tab { position: fixed; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 2px; padding: 6px; border-radius: 99px; width: max-content; white-space: nowrap; }
@@ -343,6 +360,9 @@ input[type='date'] { width: auto; }
   .brand:hover { transform: rotate(-4deg) scale(1.06); }
   .topbar nav { display: flex; gap: 6px; }
   .topbar nav { align-items: center; }
+  .topbar-in > .acct-slot { margin-left: 18px; min-width: 40px; }
+  .topbar-in nav { margin-left: auto; }
+  .m-top .acct-slot { display: none; }
   .topbar nav a { display: inline-flex; align-items: center; justify-content: center; height: 44px; line-height: 1; padding: 0 20px; border-radius: 99px; font-family: var(--title); font-size: 18px; color: var(--mute); text-decoration: none; transition: background .2s, color .2s; }
   .topbar nav a:hover { color: var(--pink-text); background: var(--pink-faint); }
   .topbar nav a.on { background: var(--pink-btn); color: #fff; }
