@@ -326,6 +326,17 @@ input[type='date'] { width: auto; }
 .m-top .acct-slot .acct-card p { font-size: 12.5px; margin: 0 0 8px; }
 .m-top .acct-slot .acct-card .btn { padding: 7px 14px; font-size: 14px; margin: 0; }
 
+.auth { margin-top: 18px; }
+.auth .field { margin-bottom: 14px; }
+.auth .field .minor { display: block; margin: 6px 4px 0; font-size: 12.5px; }
+.auth .keep { margin: 4px 0 12px; }
+.auth .keep em { font-style: normal; color: var(--faint); }
+.auth .btn { width: 100%; margin-top: 4px; }
+.auth .err { text-align: left; margin: 0 4px 10px; }
+.auth-links { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.auth-links button { border: 0; background: none; padding: 4px 2px; color: var(--pink-text); font-family: var(--title); font-size: 15px; cursor: pointer; }
+.sheet .row .btn { flex: 1; }
+
 /* 하단 탭 (모바일) */
 .topbar { display: none; }
 .tab { position: fixed; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 2px; padding: 6px; border-radius: 99px; width: max-content; white-space: nowrap; }

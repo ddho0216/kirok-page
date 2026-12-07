@@ -1,4 +1,4 @@
-/* 기록: 아침·저녁 리추얼 일기. 데이터는 이 브라우저의 localStorage에 저장됩니다. */
+/* 기록: 아침·저녁 리추얼 일기. 데이터는 이 브라우저에 저장되고, 로그인하면 계정(Firebase)과 동기화됩니다. */
 (() => {
   'use strict';
 
@@ -20,7 +20,9 @@
   });
 
   let S;
-  try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); }
+  // '로그인 유지'를 끄고 로그인하면 기록을 탭을 닫으면 사라지는 sessionStorage에만 둔다
+  let store = sessionStorage.getItem('kirok:ephemeral') ? sessionStorage : localStorage;
+  try { S = Object.assign(defaults(), JSON.parse(store.getItem(KEY) || '{}')); }
   catch { S = defaults(); }
   S.goal.year ??= 2027;
   S.events ??= {};
@@ -28,12 +30,12 @@
   let saveTimer;
   const save = () => {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => { localStorage.setItem(KEY, JSON.stringify(S)); hooks.afterSave?.(); }, 150);
+    saveTimer = setTimeout(() => { store.setItem(KEY, JSON.stringify(S)); hooks.afterSave?.(); }, 150);
   };
   // 클라우드 동기화(sync.js)와 주고받는 연결부
-  const hooks = { afterSave: null, login: null, logout: null };
+  const hooks = { afterSave: null, login: null, logout: null, verify: null };
   let account = { configured: false };
-  window.addEventListener('pagehide', () => localStorage.setItem(KEY, JSON.stringify(S)));
+  window.addEventListener('pagehide', () => store.setItem(KEY, JSON.stringify(S)));
 
   // ---------- 날짜 ----------
   const pad = (n) => String(n).padStart(2, '0');
@@ -84,6 +86,7 @@
   const getPath = (p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), S);
   const setPath = (p, v) => {
     const ks = p.split('.');
+    if (ks.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) return;
     const last = ks.pop();
     const o = ks.reduce((o, k) => (o[k] ??= {}), S);
     o[last] = v;
@@ -218,7 +221,7 @@
       ${list.length ? `<div class="ddays">${list.map((d) => `
         <div class="dd glass">
           <b>${ddayLabel(d.date)}</b><span>${esc(d.title)}</span><small>${fmt(d.date)}</small>
-          <button class="x" data-act="dday-del" data-id="${d.id}" aria-label="${esc(d.title)} 삭제">삭제</button>
+          <button class="x" data-act="dday-del" data-id="${esc(d.id)}" aria-label="${esc(d.title)} 삭제">삭제</button>
         </div>`).join('')}</div>` : '<p class="empty">시험, 생일, 여행처럼 기다리는 날을 박아두세요.</p>'}
       <form class="dday-form" data-act="dday-add">
         <input name="title" placeholder="무슨 날인가요" required maxlength="30" aria-label="디데이 이름" />
@@ -347,7 +350,7 @@
   }
 
   const foodChecks = (k) => S.foods.length
-    ? `<div class="foods">${S.foods.map((f) => check(`days.${k}.morning.foods.${f.id}`, esc(f.name), 'chip')).join('')}</div>`
+    ? `<div class="foods">${S.foods.map((f) => check(`days.${k}.morning.foods.${esc(f.id)}`, esc(f.name), 'chip')).join('')}</div>`
     : '<p class="empty">설정에서 챙겨 먹을 것을 추가해 주세요.</p>';
 
   function viewMorning(k) {
@@ -366,7 +369,7 @@
               <button class="btn" data-act="med-toggle">${med.running ? '잠시 멈춤' : med.left < med.total ? '이어서' : '시작'}</button>
               <button class="btn ghost" data-act="med-reset">처음으로</button>
             </div>
-            ${check(`days.${k}.morning.medDone`, d.medDone && d.medMin ? `명상 했어요 (${d.medMin}분)` : '명상 했어요')}
+            ${check(`days.${k}.morning.medDone`, d.medDone && d.medMin ? `명상 했어요 (${+d.medMin || 0}분)` : '명상 했어요')}
           </div>
         </section>
         <section class="pair">
@@ -490,7 +493,7 @@
     const foods = S.foods.filter((f) => m.foods?.[f.id]).map((f) => esc(f.name));
     const praises = (d.praises || []).filter(hasText);
     const morningHtml = [
-      m.medDone ? `<div class="read"><span>명상</span><p>${m.medMin ? m.medMin + '분 ' : ''}했어요</p></div>` : '',
+      m.medDone ? `<div class="read"><span>명상</span><p>${+m.medMin ? +m.medMin + '분 ' : ''}했어요</p></div>` : '',
       blk('즐거운 기억', m.memory), blk('그 기억이 좋은 이유', m.why),
       tasks.length ? `<div class="read"><span>해야 되는 일</span><ul>${tasks.map((t) => `
         <li><b class="mark ${t.done ? 'on' : ''}">${t.done ? '했음' : '못 함'}</b> ${esc(t.text)}
@@ -521,21 +524,24 @@
 
   // ---------- 계정 ----------
   const initial = (u) => esc((u.name || u.email || '?').trim().charAt(0).toUpperCase());
-  const STATUS = { syncing: '동기화 중', saved: '저장됨', saving: '저장 중', offline: '오프라인: 연결되면 올라가요', error: '저장 실패: 잠시 후 다시 시도해요' };
+  const STATUS = { syncing: '동기화 중', saved: '저장됨', saving: '저장 중', offline: '오프라인: 연결되면 올라가요', error: '저장 실패: 잠시 후 다시 시도해요', verify: '메일 인증 필요', denied: '승인되지 않은 계정' };
   function acctHtml(place) {
     const a = account;
     if (!a.configured) return '';
     if (a.loading) return place === 'settings' ? '<p class="empty">로그인 상태를 확인하는 중이에요.</p>' : '';
     if (!a.user) {
-      if (place === 'top') return '<button class="acct-btn" data-act="login">구글로 로그인</button>';
-      return `<div class="acct-card"><p>구글로 로그인하면 폰, 컴퓨터, 어디서 열어도 같은 기록이 이어져요.</p>
-        <button class="btn" data-act="login">구글로 로그인</button>${a.err ? `<p class="err">${esc(a.err)}</p>` : ''}</div>`;
+      if (place === 'top') return '<button class="acct-btn" data-act="login">로그인</button>';
+      return `<div class="acct-card"><p>로그인하면 폰, 컴퓨터, 어디서 열어도 같은 기록이 이어져요.</p>
+        <button class="btn" data-act="login">로그인</button></div>`;
     }
     const st = STATUS[a.status] || '';
+    if (a.status === 'verify' && place !== 'settings') return '<button class="acct-btn" data-act="verify">메일 인증하기</button>';
     if (place === 'top' || place === 'home') return `<span class="acct" title="${esc(a.user.email || '')}"><i>${initial(a.user)}</i><small>${st}</small></span>`;
-    return `<div class="acct-card"><div class="acct"><i>${initial(a.user)}</i><span><b>${esc(a.user.name || '')}</b><small>${esc(a.user.email || '')}</small></span></div>
-      <p class="minor">${st}. 이 계정으로 로그인한 모든 기기에 같은 기록이 보여요.</p>
-      <button class="btn ghost" data-act="logout">로그아웃</button>
+    return `<div class="acct-card"><div class="acct"><i>${initial(a.user)}</i><span><b>${esc(a.user.email || '')}</b><small>${st}</small></span></div>
+      <p class="minor">${a.status === 'verify' ? '가입할 때 보낸 메일의 인증 링크를 누르면 기록이 계정에 저장되기 시작해요.'
+        : a.status === 'denied' ? '이 계정은 아직 승인 목록에 없어서 기록을 계정에 저장하지 않아요.'
+        : `${st}. 이 계정으로 로그인한 모든 기기에 같은 기록이 보여요.${a.ephemeral ? ' 이 기기에서는 로그인 유지를 끈 상태라 탭을 닫으면 로그아웃돼요.' : ''}`}</p>
+      <div class="row">${a.status === 'verify' ? '<button class="btn" data-act="verify">메일 인증하기</button>' : ''}<button class="btn ghost" data-act="logout">로그아웃</button></div>
       <p class="minor">로그아웃하면 이 브라우저에 남은 기록은 지워져요. 기록은 계정에 그대로 있어요. 남의 컴퓨터에서는 다 쓰고 꼭 로그아웃하세요.</p></div>`;
   }
   const paintAccount = () => $$('.acct-slot').forEach((el) => { el.innerHTML = acctHtml(el.dataset.place); });
@@ -550,11 +556,28 @@
   window.kirokApp = {
     hooks,
     getState: () => S,
-    setState: (next) => { S = Object.assign(defaults(), next); S.goal.year ??= 2027; S.events ??= {}; localStorage.setItem(KEY, JSON.stringify(S)); },
-    persistLocal: () => localStorage.setItem(KEY, JSON.stringify(S)),
+    setState: (next) => { S = Object.assign(defaults(), next); S.goal.year ??= 2027; S.events ??= {}; store.setItem(KEY, JSON.stringify(S)); },
+    persistLocal: () => store.setItem(KEY, JSON.stringify(S)),
+    // 남의 기기: 기록을 sessionStorage로 옮기고 localStorage에는 남기지 않는다
+    useEphemeral: (on) => {
+      if (on) { sessionStorage.setItem('kirok:ephemeral', '1'); store = sessionStorage; localStorage.removeItem(KEY); }
+      else { sessionStorage.removeItem('kirok:ephemeral'); store = localStorage; }
+      store.setItem(KEY, JSON.stringify(S));
+    },
+    isEphemeral: () => store === sessionStorage,
+    openSheet: (html) => openModal(html),
+    closeSheet: () => closeModal(),
     refresh,
     setAccount: (a) => { account = { ...account, ...a }; paintAccount(); },
-    forgetLocal: () => { clearTimeout(saveTimer); localStorage.setItem(KEY, '{}'); S = defaults(); },
+    getAccount: () => account,
+    forgetLocal: () => {
+      clearTimeout(saveTimer);
+      S = defaults();
+      for (const st of [localStorage, sessionStorage]) { st.removeItem(KEY); st.removeItem('kirok:uid'); }
+      sessionStorage.removeItem('kirok:ephemeral');
+      store = localStorage;
+      store.setItem(KEY, '{}');
+    },
   };
 
   // ---------- 라우팅 ----------
@@ -648,6 +671,7 @@
       export: () => { exportFile(); return 'skip'; },
       login: () => { hooks.login?.(); return 'skip'; },
       logout: () => { hooks.logout?.(); return 'skip'; },
+      verify: () => { hooks.verify?.(); return 'skip'; },
     };
     const h = handlers[act];
     if (!h) return;
@@ -714,10 +738,11 @@
     if (!file) return;
     file.text().then((txt) => {
       const data = JSON.parse(txt);
-      if (!data || typeof data.days !== 'object') throw new Error('기록 파일 형식이 아니에요');
+      if (!data || typeof data.days !== 'object' || Array.isArray(data.days)) throw new Error('기록 파일 형식이 아니에요');
+      if (Object.keys(data.days).some((k) => !/^\d{4}-\d{2}-\d{2}$/.test(k))) throw new Error('날짜 형식이 맞지 않는 기록이 있어요');
       if (!confirm('지금 기록을 백업 파일 내용으로 바꿀까요?')) return;
       S = Object.assign(defaults(), data);
-      localStorage.setItem(KEY, JSON.stringify(S));
+      store.setItem(KEY, JSON.stringify(S));
       hooks.afterSave?.();
       rerender();
       alert('불러왔어요.');
