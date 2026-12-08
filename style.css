@@ -133,9 +133,12 @@ h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 
 .dd .x { position: absolute; top: 50%; right: 0; transform: translateY(-50%); font-size: 12px; opacity: 0; transition: opacity .2s; background: var(--bg); }
 .dd:hover .x, .dd:focus-within .x { opacity: 1; }
 @media (hover: none) { .dd .x { opacity: .7; } }
-.dday-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 14px; }
-.dday-form input[name='title'] { grid-column: 1 / -1; }
+.mini-add { margin-left: auto; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2); background: transparent; color: var(--mute); font-size: 15px; line-height: 1; cursor: pointer; }
+.mini-add:hover { color: var(--acc); border-color: var(--acc-line); }
+.dday-form { margin-top: 18px; }
+.dday-form .field { margin-bottom: 16px; }
 .dday-form input[type='date'] { width: 100%; min-width: 0; }
+.dday-form .btn { width: 100%; padding: 12px 20px; margin-top: 4px; }
 
 /* 입력 */
 input, textarea { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: var(--r-sm); padding: 11px 14px; outline: none; transition: border-color .2s; }

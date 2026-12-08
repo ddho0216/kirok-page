@@ -193,11 +193,11 @@
 
     </div>
     <aside class="col-side">
+    ${ddaySection()}
     <section class="cal-sec">
       <h3>달력 <span class="hint">날짜를 누르면 일정을 넣을 수 있어요</span></h3>
       ${calendar()}
     </section>
-    ${ddaySection()}
     ${yearSection()}
     </aside>
     </div>
@@ -213,20 +213,24 @@
     const list = [...S.ddays].sort((a, b) => a.date.localeCompare(b.date));
     const fmt = (k) => { const d = parseKey(k); return `${d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '년 ' : ''}${d.getMonth() + 1}월 ${d.getDate()}일`; };
     return `
-    <section>
-      <h3>디데이</h3>
+    <section class="dday-sec">
+      <h3>디데이 <button class="mini-add" type="button" data-act="dday-new" aria-label="디데이 추가">+</button></h3>
       ${list.length ? `<div class="ddays">${list.map((d) => `
         <div class="dd glass">
           <b>${ddayLabel(d.date)}</b><span>${esc(d.title)}</span><small>${fmt(d.date)}</small>
           <button class="x" data-act="dday-del" data-id="${esc(d.id)}" aria-label="${esc(d.title)} 삭제">삭제</button>
         </div>`).join('')}</div>` : '<p class="empty">시험, 생일, 여행처럼 기다리는 날을 박아두세요.</p>'}
-      <form class="dday-form" data-act="dday-add">
-        <input name="title" placeholder="무슨 날인가요" required maxlength="30" aria-label="디데이 이름" />
-        <input name="date" type="date" required aria-label="날짜" />
-        <button class="btn" type="submit">추가</button>
-      </form>
     </section>`;
   }
+
+  // 디데이 추가: 작은 + 버튼 → 시트
+  const ddayForm = () => `
+    <h2 class="sheet-title">디데이 추가</h2>
+    <form class="dday-form" data-act="dday-add">
+      <label class="field"><span class="field-label">무슨 날인가요</span><input name="title" placeholder="예: 자격증 시험" required maxlength="30" /></label>
+      <label class="field"><span class="field-label">날짜</span><input name="date" type="date" required /></label>
+      <button class="btn" type="submit">추가</button>
+    </form>`;
 
   function praiseSection(k) {
     const d = day(k);
@@ -628,11 +632,18 @@
       $('.ev-form input')?.focus({ preventScroll: true });
       return;
     }
+  });
+
+  modal.addEventListener('submit', (e) => {
+    const f = e.target;
     if (f.dataset.act !== 'dday-add') return;
     e.preventDefault();
     const fd = new FormData(f);
-    S.ddays.push({ id: uid(), title: String(fd.get('title')).trim(), date: String(fd.get('date')) });
+    const title = String(fd.get('title')).trim(), date = String(fd.get('date'));
+    if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    S.ddays.push({ id: uid(), title, date });
     save();
+    closeModal();
     rerender();
   });
 
@@ -644,6 +655,7 @@
     const i = +b.dataset.i;
     const tasks = () => day(k).morning.tasks;
     const handlers = {
+      'dday-new': () => { openModal(ddayForm()); $('.dday-form input', modal)?.focus(); return 'skip'; },
       'dday-del': () => { S.ddays = S.ddays.filter((d) => d.id !== b.dataset.id); },
       'praise-add': () => { day(k).praises.push(''); return 'focus-praise'; },
       'thanks-add': () => { (day(k).evening.thanks ??= []).push(''); return 'focus-praise'; },
