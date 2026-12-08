@@ -47,7 +47,7 @@ document.fonts.load('200px "IM Fell English"').then(()=>{
   ic.fillText('k',236,400); star(ic,390,120,66); star(ic,440,232,30);
   const ip=pixelate(ir,8);
   const I=document.getElementById('icon'); I.width=512; I.height=512;
-  const x=I.getContext('2d'); x.fillStyle='#fff'; x.beginPath(); x.roundRect(0,0,512,512,116); x.fill(); x.drawImage(ip,0,0);
+  const x=I.getContext('2d'); x.fillStyle='#131415'; x.beginPath(); x.roundRect(0,0,512,512,116); x.fill(); x.filter='invert(.92)'; x.drawImage(ip,0,0);
   document.body.dataset.ready='1';
 });
 </script></body></html>
