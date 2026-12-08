@@ -1,0 +1,130 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>kirok page 목업</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Pretendard,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh}
+.top{display:flex;align-items:center;justify-content:space-between;padding:26px 64px;border-bottom:1px solid var(--line)}
+.top img{height:38px;display:block;filter:var(--logo-f,none)}
+nav{display:flex;gap:6px}
+nav a{padding:9px 16px;font-size:14px;color:var(--mute);text-decoration:none;font-weight:500}
+nav a.on{color:var(--ink)}
+main{display:grid;grid-template-columns:1.35fr 1fr;gap:56px;padding:48px 64px 64px;max-width:1280px;margin:0 auto}
+.head{display:flex;align-items:baseline;gap:14px;margin-bottom:28px}
+.head h1{font-size:56px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.head span{color:var(--mute);font-size:16px}
+.head .yr{margin-left:auto}
+.week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:28px}
+.week small{display:block;font-size:12px;color:var(--mute);margin-bottom:10px}
+.week b{display:inline-grid;place-items:center;width:40px;height:40px;font-weight:500;font-size:15px}
+.week .past b{color:var(--ink)} .week .fut b{color:var(--mute)}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:36px}
+.slot{padding:22px;min-height:150px;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line)}
+.slot h2{font-size:22px;font-weight:600}
+.slot p{font-size:14px;color:var(--mute);margin-top:6px}
+.slot .go{margin-top:auto;font-size:13px;font-weight:500;align-self:flex-start}
+h3{font-size:13px;font-weight:600;letter-spacing:.02em;margin-bottom:14px;display:flex;justify-content:space-between;align-items:baseline}
+h3 em{font-style:normal;font-weight:400;color:var(--mute)}
+section{margin-bottom:36px}
+.trail{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;justify-items:center}
+.trail i{width:22px;height:20px;display:block}
+.goal{padding:22px;background:var(--card);border:1px solid var(--line)}
+.goal p.t{font-size:20px;font-weight:600;margin-bottom:6px}
+.goal p.d{font-size:14px;color:var(--mute)}
+.goal p.l{font-size:12px;color:var(--mute);margin-top:18px}
+.cal{padding:22px;background:var(--card);border:1px solid var(--line)}
+.cal .mh{display:flex;justify-content:space-between;font-weight:600;margin-bottom:14px}
+.cal .mh span{color:var(--mute);font-weight:400}
+.cal .g{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;row-gap:6px;font-size:13px}
+.cal .g small{color:var(--mute);font-size:11px;padding-bottom:4px}
+.cal .g b{font-weight:400;height:32px;display:grid;place-items:center}
+.cal .g b.o{color:var(--mute);opacity:.5} .cal .g b.ev{position:relative}
+.cal .g b.ev:after{content:"";position:absolute;bottom:3px;width:4px;height:4px;background:var(--acc);border-radius:50%}
+.dd{display:flex;align-items:baseline;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.dd b{min-width:64px;font-weight:600}
+.dd small{margin-left:auto;color:var(--mute);font-size:12px}
+.tag{position:fixed;right:16px;bottom:14px;font:12px Pretendard;color:var(--mute)}
+/* 1 종이: 미색 종이 + 먹색, 장식 없음 */
+.t1{--bg:#f3f0e9;--card:transparent;--ink:#1b1a18;--mute:#8b867c;--line:#d9d4c8;--acc:#1b1a18;--heart:#1b1a18}
+.t1 .head h1,.t1 .num{font-family:"IM Fell English",serif;font-weight:400;letter-spacing:0}
+.t1 .head h1{font-size:64px}
+.t1 nav a.on{border-bottom:1px solid var(--ink)}
+.t1 .slot{border:0;border-top:1px solid var(--ink);padding:20px 0}
+.t1 .slot.on{background:transparent}
+.t1 .slot .go{border-bottom:1px solid var(--ink)}
+.t1 .goal,.t1 .cal{border:0;border-top:1px solid var(--ink);padding:20px 0}
+.t1 .week .today b{border:1px solid var(--ink);border-radius:50%}
+.t1 .cal .g b.td{border:1px solid var(--ink);border-radius:50%;width:32px;margin:auto}
+/* 2 새벽: 어두운 숯색 + 세이지 한 색 */
+.t2{--bg:#131415;--card:#1b1c1e;--ink:#e9e7e2;--mute:#7c7a75;--line:#2a2b2e;--acc:#a9bba1;--heart:#a9bba1;--logo-f:invert(1)}
+.t2 .slot,.t2 .goal,.t2 .cal{border-radius:14px;border-color:transparent}
+.t2 .slot.on{border-color:#3a3c3f}
+.t2 .slot.on .go{color:var(--acc)}
+.t2 nav a.on{background:#222326;border-radius:99px}
+.t2 .week .today b{background:var(--acc);color:#131415;border-radius:50%}
+.t2 .cal .g b.td{background:#2a2b2e;border-radius:8px;width:32px;margin:auto}
+/* 3 콘크리트: 차가운 회색 + 숫자는 고정폭 + 주황 점 하나 */
+.t3{--bg:#e4e4e1;--card:#efefec;--ink:#111;--mute:#7a7a76;--line:#cfcfcb;--acc:#ff5a1f;--heart:#111}
+.t3 .num,.t3 .head h1,.t3 .week b,.t3 .cal .g,.t3 .dd b,.t3 h3 em,.t3 .head span{font-family:"IBM Plex Mono",monospace}
+.t3 .head h1{font-weight:500;font-size:52px;letter-spacing:-.03em}
+.t3 h3{text-transform:uppercase;font-size:11px;letter-spacing:.12em}
+.t3 nav a{font-family:"IBM Plex Mono";font-size:13px}
+.t3 nav a.on:before{content:"● ";color:var(--acc)}
+.t3 .slot.on{background:#111;color:#efefec;border-color:#111}.t3 .slot.on p{color:#9a9a96}
+.t3 .week .today b{outline:1px solid #111}
+.t3 .week .today small{color:var(--acc)}
+.t3 .cal .g b.td{background:#111;color:#efefec;width:32px;margin:auto}
+/* 4 필름: 베이지 + 흐린 파랑, 거친 질감 */
+.t4{--bg:#ebe4d7;--card:#f3eee5;--ink:#2a2520;--mute:#8d8374;--line:#dcd3c3;--acc:#5a7391;--heart:#5a7391}
+.t4 body,.t4{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.t4 .slot,.t4 .goal,.t4 .cal{border-radius:18px}
+.t4 .head h1{font-family:"IM Fell English",serif;font-weight:400}
+.t4 .slot.on{background:var(--acc);color:#f3eee5;border-color:var(--acc)}.t4 .slot.on p{color:#d6dde6}
+.t4 nav a.on{color:var(--acc)}
+.t4 .week .today b{border-bottom:2px solid var(--acc)}
+.t4 .cal .g b.td{color:var(--acc);font-weight:700}
+/* 5 픽셀 진: 흑백 + 갈무리 픽셀 글꼴, 반전 블록 */
+.t5{--bg:#fafaf7;--card:#fafaf7;--ink:#0d0d0d;--mute:#777;--line:#0d0d0d;--acc:#0d0d0d;--heart:#0d0d0d}
+.t5 h3,.t5 nav a,.t5 .week,.t5 .cal .g,.t5 .slot .go,.t5 .dd,.t5 .head span,.t5 .goal p.l{font-family:Galmuri11,monospace}
+.t5 .head h1{font-family:Galmuri11;font-weight:700;font-size:50px}
+.t5 .slot,.t5 .goal,.t5 .cal{border:2px solid #0d0d0d}
+.t5 .slot.on{background:#0d0d0d;color:#fafaf7}.t5 .slot.on p{color:#aaa}
+.t5 .slot .go:before{content:"▶ "}
+.t5 nav a.on{background:#0d0d0d;color:#fafaf7}
+.t5 .week .today b{background:#0d0d0d;color:#fafaf7}
+.t5 .cal .g b.td{background:#0d0d0d;color:#fafaf7;width:32px;margin:auto}
+.t5 .dd{border-bottom:2px dotted #0d0d0d}
+.t5 .top{border-bottom:2px solid #0d0d0d}
+</style></head><body>
+<div id="r"></div>
+<script>
+const t=+(new URLSearchParams(location.search).get('t')||1);
+const names=['','1 종이','2 새벽','3 콘크리트','4 필름','5 픽셀 진'];
+document.documentElement.className='t'+t;
+const heart=(on)=>`<i><svg viewBox="0 0 11 10" width="22" height="20" shape-rendering="crispEdges" fill="var(--heart)" opacity="${on?1:.16}"><path d="M1 0h3v1h1v1h1V1h1V0h3v1h1v4h-1v1h-1v1h-1v1h-1v1H5V8H4V7H3V6H2V5H1V4H0V1h1z"/></svg></i>`;
+const done=[1,1,0,1,1,1,0, 1,1,1,1,0,1,1, 0,1,1,1,1,1,0, 1,1,1,1,1,1,1];
+const wd=['월','화','수','목','금','토','일'];
+let cal='';wd.forEach(w=>cal+=`<small>${w}</small>`);
+for(let i=0;i<1;i++)cal+=`<b class="o">30</b>`;
+for(let d=1;d<=31;d++)cal+=`<b class="${d==8?'td':''} ${[12,19,24].includes(d)?'ev':''}">${d}</b>`;
+document.getElementById('r').innerHTML=`
+<div class="top"><img src="../brand/logo-web.png" alt="kirok page"><nav><a class="on">오늘</a><a>아침 기록</a><a>저녁 기록</a><a>설정</a></nav></div>
+<main><div>
+ <div class="head"><h1>12월 8일</h1><span>화요일</span><span class="yr num">2026</span></div>
+ <div class="week">${wd.map((w,i)=>`<div class="${i<1?'past':i==1?'today':'fut'}"><small>${w}</small><b>${7+i}</b></div>`).join('')}</div>
+ <div class="slots">
+  <div class="slot on"><h2>아침</h2><p>명상부터 시작해요</p><span class="go">쓰기</span></div>
+  <div class="slot"><h2>저녁</h2><p>하루를 닫는 시간</p><span class="go">쓰기</span></div>
+ </div>
+ <section><h3>최근 4주 <em>리추얼 47회</em></h3><div class="trail">${done.map(heart).join('')}</div></section>
+ <section class="goal"><h3>2027년 목표</h3><p class="t">네트워크 엔지니어로 첫 출근</p><p class="d">구내식당 있는 회사에서</p><p class="l">2027년이 끝날 때까지 388일</p></section>
+</div><aside>
+ <section><h3>달력 <em>날짜를 누르면 일정 추가</em></h3><div class="cal"><div class="mh">2026년 12월<span>‹ ›</span></div><div class="g">${cal}</div></div></section>
+ <section><h3>디데이</h3>
+  <div class="dd"><b class="num">D-12</b><span>CCNA 시험</span><small>12월 20일</small></div>
+  <div class="dd"><b class="num">D-24</b><span>제주 여행</span><small>1월 1일</small></div>
+ </section>
+</aside></main><div class="tag">${names[t]}</div>`;
+</script></body></html>
