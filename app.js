@@ -165,7 +165,7 @@
     return `
     <div class="home">
     <div class="col-main">
-    <div class="m-top"><img class="m-logo" src="brand/logo-web.png" alt="kirok page" width="96" height="65" /><div class="acct-slot" data-place="home"></div></div>
+    <div class="m-top"><img class="m-logo" src="brand/logo-web.png" alt="kirok page" width="140" height="43" /><div class="acct-slot" data-place="home"></div></div>
     <header class="head">
       <h1>${md(t)}<span>${wdName(t)}</span></h1>
       <span class="yr">${y}</span>
