@@ -168,6 +168,7 @@
       <span class="yr">${y}</span>
     </header>
     ${weekStrip(t)}
+    <div class="dday-m">${ddaySection()}</div>
 
     <div class="today glass">
       <a class="slot am ${!isEvening ? 'on' : ''}" href="#/morning">
@@ -193,7 +194,7 @@
 
     </div>
     <aside class="col-side">
-    ${ddaySection()}
+    <div class="dday-d">${ddaySection()}</div>
     <section class="cal-sec">
       <h3>달력 <span class="hint">날짜를 누르면 일정을 넣을 수 있어요</span></h3>
       ${calendar()}

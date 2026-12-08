@@ -133,6 +133,8 @@ h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 0 
 .dd .x { position: absolute; top: 50%; right: 0; transform: translateY(-50%); font-size: 12px; opacity: 0; transition: opacity .2s; background: var(--bg); }
 .dd:hover .x, .dd:focus-within .x { opacity: 1; }
 @media (hover: none) { .dd .x { opacity: .7; } }
+.dday-d { display: none; }
+.dday-m .dday-sec { margin: 0 0 30px; }
 .mini-add { margin-left: auto; width: 24px; height: 24px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2); background: transparent; color: var(--mute); font-size: 15px; line-height: 1; cursor: pointer; }
 .mini-add:hover { color: var(--acc); border-color: var(--acc-line); }
 .dday-form { margin-top: 18px; }
@@ -365,6 +367,8 @@ input[type='date'] { width: auto; }
   .topbar-in > .acct-slot { margin-left: 18px; min-width: 40px; }
   .topbar-in nav { margin-left: auto; }
   .m-top .acct-slot { display: none; }
+  .dday-m { display: none; }
+  .dday-d { display: block; }
   .topbar nav a { display: inline-flex; align-items: center; justify-content: center; height: 38px; line-height: 1; padding: 0 16px; border-radius: 99px; font-size: 14.5px; font-weight: 500; color: var(--mute); text-decoration: none; transition: background .2s, color .2s; }
   .topbar nav a:hover { color: var(--ink); }
   .topbar nav a.on { background: var(--card-2); color: var(--ink); }
