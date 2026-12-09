@@ -110,7 +110,7 @@ let cal='';wd.forEach(w=>cal+=`<small>${w}</small>`);
 for(let i=0;i<1;i++)cal+=`<b class="o">30</b>`;
 for(let d=1;d<=31;d++)cal+=`<b class="${d==8?'td':''} ${[12,19,24].includes(d)?'ev':''}">${d}</b>`;
 document.getElementById('r').innerHTML=`
-<div class="top"><img src="../brand/logo-web.png" alt="kirok page"><nav><a class="on">오늘</a><a>아침 기록</a><a>저녁 기록</a><a>설정</a></nav></div>
+<div class="top"><img src="../../brand/logo-web.png" alt="kirok page"><nav><a class="on">오늘</a><a>아침 기록</a><a>저녁 기록</a><a>설정</a></nav></div>
 <main><div>
  <div class="head"><h1>12월 8일</h1><span>화요일</span><span class="yr num">2026</span></div>
  <div class="week">${wd.map((w,i)=>`<div class="${i<1?'past':i==1?'today':'fut'}"><small>${w}</small><b>${7+i}</b></div>`).join('')}</div>
