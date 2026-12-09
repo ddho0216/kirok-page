@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
-const files = ['site.test.cjs', 'gate.test.cjs'];
+const files = ['site.test.cjs', 'gate.test.cjs', 'recover.test.cjs'];
 const up = async () => { for (let i = 0; i < 50; i++) { try { await fetch('http://localhost:8124/'); return; } catch { await new Promise((r) => setTimeout(r, 200)); } } throw new Error('dev server did not start'); };
 
 let failed = 0;

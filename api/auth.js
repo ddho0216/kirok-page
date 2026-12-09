@@ -4,6 +4,7 @@
 //   POST /api/auth?a=signup    { username, password, code, keep }
 //   POST /api/auth?a=logout
 //   POST /api/auth?a=password  { current, next }
+//   POST /api/auth?a=recover   { username, code, next }   관리자 비밀번호 되찾기 (Vercel의 SETUP_CODE로)
 import {
   handler, fail, db, db1, cleanUsername, passwordProblem, hashPassword, checkPassword, sameSecret,
   limit, clientIp, getUser, putUser, publicUser, startSession, endSession, endAllSessions, sessionUser, requireUser, randomId,
@@ -79,6 +80,27 @@ export default handler(async ({ req, res, body, action }) => {
     await endAllSessions(u.name); // 다른 기기 로그인은 모두 끊는다
     await startSession(res, u, body.keep === true);
     return { ok: true };
+  }
+
+  if (action === 'recover') {
+    // 관리자가 비밀번호를 잊었을 때: Vercel에 넣어 둔 SETUP_CODE를 아는 사람만 관리자 비밀번호를 새로 정할 수 있다.
+    // 무엇이 틀렸는지(아이디/코드/관리자 여부) 알려주지 않고, 시도 횟수를 아주 적게 허락한다.
+    await limit(`recover-ip:${ip}`, 5, 60 * 60);
+    await limit('recover-all', 20, 60 * 60);
+    const name = String(body.username ?? '').trim().toLowerCase().slice(0, 40);
+    const setup = process.env.SETUP_CODE || '';
+    const codeOk = setup.length >= 12 && sameSecret(String(body.code ?? '').trim(), setup);
+    const u = /^[a-z0-9_]{3,20}$/.test(name) ? await getUser(name) : null;
+    if (!codeOk || !u || u.role !== 'admin') fail(400, 'bad-recover', '아이디나 설정 코드가 맞지 않아요.');
+    const next = String(body.next ?? '');
+    const p = passwordProblem(next, u.name);
+    if (p) fail(400, 'weak-password', p);
+    u.pw = await hashPassword(next);
+    u.status = 'active';
+    await putUser(u);
+    await endAllSessions(u.name);
+    await startSession(res, u, body.keep === true);
+    return { user: publicUser(u), keep: body.keep === true };
   }
 
   fail(404, 'unknown');

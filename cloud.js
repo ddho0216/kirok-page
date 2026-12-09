@@ -82,7 +82,24 @@ async function start() {
         <p class="err" role="alert" hidden></p>
         <button class="btn" type="submit">로그인</button>
       </form>
-      <div class="auth-links"><span class="minor">비밀번호를 잊었으면 관리자에게 말해 주세요.</span><button type="button" data-auth="signup">처음이에요, 가입할게요</button></div>`,
+      <div class="auth-links"><button type="button" data-auth="signup">처음이에요, 가입할게요</button><button type="button" data-auth="forgot">비밀번호를 잊었어요</button></div>`,
+    forgot: (name = '') => `<h2 class="sheet-title">비밀번호를 잊었어요</h2>
+      <p>회원이면 관리자에게 말해 주세요. 관리자가 임시 비밀번호를 만들어 줘요. 로그인한 뒤 설정에서 바로 바꾸세요.</p>
+      <p class="minor">관리자라면 Vercel에 넣어 둔 설정 코드(SETUP_CODE)로 새 비밀번호를 정할 수 있어요.</p>
+      <div class="auth-links"><button type="button" data-auth="login">로그인 화면으로</button><button type="button" data-auth="recover">관리자 비밀번호 되찾기</button></div>`,
+    recover: (name = '') => `<h2 class="sheet-title">관리자 비밀번호 되찾기</h2>
+      <form class="auth" data-auth-form="recover" novalidate>
+        ${idField(name)}
+        <label class="field"><span class="field-label">설정 코드</span><input name="code" type="password" autocomplete="off" spellcheck="false" maxlength="200" required />
+          <small class="minor">Vercel 프로젝트 환경 변수의 SETUP_CODE 값</small></label>
+        <label class="field"><span class="field-label">새 비밀번호</span><input name="next" type="password" autocomplete="new-password" maxlength="128" required />
+          <small class="minor">10자 이상, 영문·숫자·기호 중 두 가지 이상</small></label>
+        <label class="field"><span class="field-label">새 비밀번호 확인</span><input name="next2" type="password" autocomplete="new-password" maxlength="128" required /></label>
+        ${keepBox}
+        <p class="err" role="alert" hidden></p>
+        <button class="btn" type="submit">새 비밀번호로 로그인</button>
+      </form>
+      <div class="auth-links"><button type="button" data-auth="login">로그인 화면으로</button></div>`,
     signup: (name = '') => `<h2 class="sheet-title">가입하기</h2>
       <form class="auth" data-auth-form="signup" novalidate>
         ${idField(name)}
@@ -150,6 +167,22 @@ async function start() {
       try {
         await api('auth?a=password', { method: 'POST', body: { current: String(fd.get('current') || ''), next, keep: !wantEphemeral() } });
         K.openSheet('<h2 class="sheet-title">바꿨어요</h2><p>새 비밀번호로 바꿨어요. 다른 기기에서는 다시 로그인해야 해요.</p>');
+      } catch (err) { busy(form, false); sheetErr(errText(err)); }
+      return;
+    }
+
+    if (kind === 'recover') {
+      const rname = String(fd.get('username') || '').trim().toLowerCase();
+      const next = String(fd.get('next') || '');
+      if (!/^[a-z0-9_]{3,20}$/.test(rname)) return sheetErr('아이디는 영문 소문자, 숫자, _ 로 3~20자예요.');
+      const p = passwordProblem(next, rname);
+      if (p) return sheetErr(p);
+      if (next !== fd.get('next2')) return sheetErr('새 비밀번호 확인이 달라요.');
+      busy(form, true);
+      try {
+        const out = await api('auth?a=recover', { method: 'POST', body: { username: rname, code: String(fd.get('code') || '').trim(), next, keep } });
+        K.closeSheet();
+        signedIn(out.user, out.keep);
       } catch (err) { busy(form, false); sheetErr(errText(err)); }
       return;
     }
@@ -347,6 +380,7 @@ async function start() {
 
   // ---------- 관리자 화면 (설정 > 회원 관리) ----------
   let lastCode = '';
+  let lastTemp = null;
   K.hooks.paintAdmin = async (el) => {
     if (user?.role !== 'admin') { el.innerHTML = ''; return; }
     el.innerHTML = '<p class="empty">불러오는 중…</p>';
@@ -370,7 +404,8 @@ async function start() {
         <div class="admin-block">
           <h4>회원 <span class="hint">${d.users.filter((x) => x.status === 'active').length}명</span></h4>
           <ul class="admin-list">${d.users.filter((x) => x.status === 'active').map((x) => `<li><span>${esc(x.name)}${x.role === 'admin' ? ' <em class="mark on">관리자</em>' : ''} <small class="minor">${day(x.at)} 가입</small></span>
-            ${x.role !== 'admin' ? `<button class="btn ghost" data-admin="remove" data-name="${esc(x.name)}">내보내기</button>` : ''}</li>`).join('')}</ul>
+            ${x.role !== 'admin' ? `<button class="btn ghost" data-admin="resetpw" data-name="${esc(x.name)}">비밀번호 초기화</button><button class="btn ghost" data-admin="remove" data-name="${esc(x.name)}">내보내기</button>` : ''}</li>`).join('')}</ul>
+          ${lastTemp ? `<p class="code" aria-live="polite"><span class="minor">${esc(lastTemp.name)} 임시 비밀번호</span><b>${esc(lastTemp.temp)}</b><button class="link-btn" data-admin="copytemp">복사</button></p><p class="minor">이 화면을 벗어나면 다시 볼 수 없어요. 본인에게만 알려 주고, 로그인하면 바로 바꾸라고 해 주세요.</p>` : ''}
         </div>
       </div>`;
   };
@@ -381,12 +416,15 @@ async function start() {
     const name = b.dataset.name;
     const el = document.querySelector('.admin-slot');
     if (act === 'copy') { try { await navigator.clipboard.writeText(lastCode); b.textContent = '복사됨'; } catch { /* 직접 복사 */ } return; }
+    if (act === 'copytemp') { try { await navigator.clipboard.writeText(lastTemp?.temp || ''); b.textContent = '복사됨'; } catch { /* 직접 복사 */ } return; }
+    if (act === 'resetpw' && !confirm(`${name}의 비밀번호를 임시 비밀번호로 바꿀까요? 그 사람의 모든 기기에서 로그인이 풀려요.`)) return;
     if (act === 'reject' && !confirm(`${name}의 가입 신청을 거절할까요?`)) return;
     if (act === 'remove' && !confirm(`${name}을(를) 내보낼까요? 그 사람의 기록도 모두 지워져요. 되돌릴 수 없어요.`)) return;
     b.disabled = true;
     try {
       const out = await api('admin?a=' + act, { method: 'POST', body: name ? { name } : {} });
       if (act === 'invite') lastCode = out.code;
+      if (act === 'resetpw') lastTemp = { name, temp: out.temp };
     } catch (err) { alert(errText(err)); }
     if (el) K.hooks.paintAdmin(el);
   });
