@@ -1,5 +1,11 @@
 {
+  "name": "kirok-page",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20" }
+  "description": "아침·저녁 리추얼 기록장. 빌드 없는 정적 사이트 + Vercel 서버 함수 + Upstash Redis",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "node tests/devserver.mjs",
+    "test": "node tests/run.mjs"
+  }
 }
