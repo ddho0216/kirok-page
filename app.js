@@ -108,6 +108,7 @@
 
   // ---------- 홈 ----------
   let selDay = todayKey();
+  let calSlide = '';
   let calCursor = (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })();
 
   function weekStrip(t) {
@@ -135,7 +136,7 @@
       const f = fillOf(k);
       const lv = f === 'full' ? 'lv2' : f === 'am' || f === 'pm' ? 'lv1' : '';
       const label = `${md(k)} ${lv === 'lv2' ? '아침+마무리' : lv ? '1회' : '기록 없음'}`;
-      cells += `<button class="t ${lv} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" data-act="open-day" data-day="${k}" title="${label}" aria-label="${label}">${sparkSvg('')}</button>`;
+      cells += `<button class="t ${lv} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" style="--i:${i}" data-act="open-day" data-day="${k}" title="${label}" aria-label="${label}">${sparkSvg('')}</button>`;
     }
     return `<section class="trail">
       <div class="trail-h">
@@ -264,6 +265,7 @@
       cells += `<button class="d ${f} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''} ${k === selDay ? 'sel' : ''} ${ev ? 'has-ev' : ''}" data-act="cal-pick" data-day="${k}" aria-label="${md(k)}${ev ? `, 일정 ${ev}개` : ''}"><b>${dd}</b></button>`;
     }
     const evs = S.events[selDay] || [];
+    const slideNow = calSlide; calSlide = '';
     return `
     <div class="cal glass">
       <div class="cal-h">
@@ -271,7 +273,7 @@
         <strong>${y}년 ${m + 1}월</strong>
         <button class="nav-btn" data-act="cal-next" aria-label="다음 달">›</button>
       </div>
-      <div class="grid">${cells}</div>
+      <div class="grid${slideNow ? ' slide-' + slideNow : ''}">${cells}</div>
       <div class="legend"><span><i class="am"></i>아침</span><span><i class="pm"></i>저녁</span><span><i class="full"></i>둘 다</span><span><i class="ev"></i>일정</span></div>
       <div class="cal-day">
         <div class="cal-day-h">
@@ -291,13 +293,13 @@
   function yearSection() {
     const y = new Date().getFullYear();
     const t = todayKey();
-    let dots = '', count = 0;
+    let dots = '', count = 0, n = 0;
     const d = new Date(y, 0, 1);
     while (d.getFullYear() === y) {
       const k = keyOf(d);
       const f = fillOf(k);
       if (f) count++;
-      dots += `<i class="${f === 'full' ? 'full' : f ? 'half' : ''} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}"></i>`;
+      dots += `<i class="${f === 'full' ? 'full' : f ? 'half' : ''} ${k === t ? 'today' : ''} ${k > t ? 'future' : ''}" style="--i:${n++}"></i>`;
       d.setDate(d.getDate() + 1);
     }
     return `<section><h3>${y}년 채움 <span class="hint">${count}일</span></h3><div class="dots">${dots}</div></section>`;
@@ -570,6 +572,7 @@
     },
     isEphemeral: () => store === sessionStorage,
     openSheet: (html) => openModal(html),
+    burst: (x, y, o) => fx.burst(x, y, o),
     closeSheet: () => closeModal(),
     refresh,
     setAccount: (a) => { account = { ...account, ...a }; paintAccount(); },
@@ -584,6 +587,84 @@
     },
   };
 
+  // ---------- 움직임 ----------
+  // 화면이 바뀔 때만 등장 효과(#app.enter), 체크·마무리 때 반짝이가 터진다. 움직임 줄이기 설정이면 모두 끈다.
+  let lastEnter = '';
+  const fx = (() => {
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    let enterTimer = 0;
+    function burst(x, y, { n = 10, spread = 46, size = 10 } = {}) {
+      if (still.matches) return;
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement('i');
+        s.className = 'spark-fx';
+        const a = (Math.PI * 2 * i) / n + Math.random() * 0.6;
+        const d = spread * (0.6 + Math.random() * 0.7);
+        const z = size * (0.5 + Math.random() * 0.9);
+        s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.width = s.style.height = z + 'px';
+        if (Math.random() < 0.35) s.classList.add('ink');
+        document.body.appendChild(s);
+        const dx = Math.cos(a) * d, dy = Math.sin(a) * d, r = 90 + Math.random() * 180;
+        s.animate([
+          { transform: 'translate(-50%,-50%) scale(0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(${r / 2}deg)`, opacity: 1, offset: 0.55 },
+          { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${dy * 1.25 + 14}px)) scale(0) rotate(${r}deg)`, opacity: 0 },
+        ], { duration: 750 + Math.random() * 450, easing: 'cubic-bezier(.15,.8,.3,1)' }).onfinish = () => s.remove();
+      }
+    }
+    const center = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    function countUp(el) {
+      const to = +el.textContent;
+      if (!to || still.matches) return;
+      const t0 = performance.now();
+      const tick = (t) => { const p = Math.min(1, (t - t0) / 1100); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(tick); };
+      el.textContent = '0';
+      requestAnimationFrame(tick);
+    }
+    return {
+      burst,
+      enter() {
+        app.classList.remove('enter');
+        void app.offsetWidth; // 다시 시작
+        app.classList.add('enter');
+        clearTimeout(enterTimer);
+        enterTimer = setTimeout(() => app.classList.remove('enter'), 2200);
+        const total = $('.trail-h p b');
+        if (total) countUp(total);
+        const cheer = sessionStorage.getItem('kirok:cheer');
+        if (cheer && app.dataset.view === 'home') {
+          sessionStorage.removeItem('kirok:cheer');
+          const slot = $(`.slot.${cheer}`);
+          if (slot) setTimeout(() => {
+            slot.classList.add('cheer');
+            const [x, y] = center(slot);
+            burst(x, y, { n: 26, spread: 150, size: 16 });
+            setTimeout(() => burst(x, y, { n: 14, spread: 90, size: 11 }), 180);
+          }, 450);
+        }
+      },
+      check(box) {
+        if (!box) return;
+        const [x, y] = center(box);
+        burst(x, y, { n: 9, spread: 34, size: 8 });
+        if (!still.matches) box.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      },
+    };
+  })();
+  // 버튼 누를 때 물결
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.btn, .slot, .acct-btn, .chip-btn, .mini-add');
+    if (!b || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = b.getBoundingClientRect();
+    const w = document.createElement('i');
+    w.className = 'ripple';
+    const z = Math.max(r.width, r.height) * 2.2;
+    w.style.width = w.style.height = z + 'px';
+    w.style.left = e.clientX - r.left + 'px'; w.style.top = e.clientY - r.top + 'px';
+    b.appendChild(w);
+    w.animate([{ transform: 'translate(-50%,-50%) scale(0)', opacity: 0.35 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => w.remove();
+  });
+
   // ---------- 라우팅 ----------
   function route() {
     const [, name = '', arg] = location.hash.split('/');
@@ -596,6 +677,8 @@
     app.dataset.day = k;
     app.innerHTML = tab === 'morning' ? viewMorning(k) : tab === 'evening' ? viewEvening(k) : tab === 'settings' ? viewSettings() : viewHome();
     paintAccount();
+    const ek = `${r}#${page}`;
+    if (ek !== lastEnter) { lastEnter = ek; fx.enter(); }
   }
   const rerender = () => { const y = scrollY; route(); scrollTo(0, y); };
   window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
@@ -610,6 +693,7 @@
     if (el.dataset.act === 'import') return importFile(el.files[0]);
     if (el.type !== 'checkbox' || !el.dataset.bind) return;
     setPath(el.dataset.bind, el.checked);
+    if (el.checked) fx.check(el.nextElementSibling);
     if (/\.tasks\.\d+\.done$/.test(el.dataset.bind)) {
       const li = el.closest('.review-item');
       if (li) { li.classList.toggle('is-done', el.checked); const r = $('.reason', li); if (r) r.hidden = el.checked; }
@@ -662,8 +746,8 @@
       'thanks-add': () => { (day(k).evening.thanks ??= []).push(''); return 'focus-praise'; },
       'thanks-del': () => { day(k).evening.thanks.splice(i, 1); },
       'praise-del': () => { day(k).praises.splice(i, 1); },
-      'cal-prev': () => { if (--calCursor.m < 0) { calCursor.m = 11; calCursor.y--; } },
-      'cal-next': () => { if (++calCursor.m > 11) { calCursor.m = 0; calCursor.y++; } },
+      'cal-prev': () => { calSlide = 'prev'; if (--calCursor.m < 0) { calCursor.m = 11; calCursor.y--; } },
+      'cal-next': () => { calSlide = 'next'; if (++calCursor.m > 11) { calCursor.m = 0; calCursor.y++; } },
       'cal-pick': () => { selDay = k; },
       'ev-del': () => { S.events[k].splice(i, 1); if (!S.events[k].length) delete S.events[k]; },
       'open-day': () => { openModal(dayDetail(k)); return 'skip'; },
@@ -712,6 +796,7 @@
       stopMed();
     }
     save();
+    sessionStorage.setItem('kirok:cheer', app.dataset.view === 'evening' ? 'pm' : 'am');
     location.hash = '#/';
     return 'skip';
   }

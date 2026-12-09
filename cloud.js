@@ -118,7 +118,11 @@ async function start() {
   const errText = (e) => (e instanceof ApiError ? (e.status >= 500 ? '서버에 문제가 있어요. 잠시 뒤에 다시 해 주세요.' : e.message) : '인터넷 연결을 확인해 주세요.');
 
   K.hooks.login = () => show('login');
-  landing?.addEventListener('click', (e) => { const b = e.target.closest('[data-land]'); if (b) show(b.dataset.land); });
+  landing?.addEventListener('click', (e) => {
+    if (e.target.closest('.landing-logo')) return K.burst?.(e.clientX, e.clientY, { n: 18, spread: 90, size: 13 });
+    const b = e.target.closest('[data-land]');
+    if (b) show(b.dataset.land);
+  });
   K.hooks.password = () => show('password');
 
   modal.addEventListener('click', (e) => {
