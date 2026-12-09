@@ -331,6 +331,19 @@ input[type='date'] { width: auto; }
 .admin-list li small { font-weight: 400; margin-left: 4px; }
 .admin-list .btn { padding: 6px 14px; font-size: 13px; }
 
+/* 로그인 전 첫 화면: 로그인 상태를 확인하기 전(gate-wait)과 로그인 전(gated)에는 기록 화면을 숨긴다 */
+.gate-wait #app, .gate-wait .tab, .gate-wait .topbar { visibility: hidden; }
+.gated #app, .gated .tab, .gated .topbar { display: none !important; }
+.landing[hidden] { display: none; }
+.landing { min-height: 100dvh; display: grid; place-items: center; padding: 40px 24px calc(40px + env(safe-area-inset-bottom)); }
+.landing-in { width: 100%; max-width: 420px; text-align: center; }
+.landing-logo { display: block; width: min(300px, 78vw); height: auto; margin: 0 auto; filter: invert(.92); }
+.landing-lead { margin: 28px 0 36px; font-size: 17px; line-height: 1.7; color: var(--mute); }
+.landing-acts { display: grid; gap: 10px; max-width: 280px; margin: 0 auto; }
+.landing-acts .btn { width: 100%; padding: 13px 20px; }
+.landing-note { margin: 18px 0 0; font-size: 13.5px; color: #e5a39a; }
+.landing-foot { margin: 40px 0 0; font-size: 12px; color: var(--faint); }
+
 /* 하단 탭 (모바일) */
 .topbar { display: none; }
 .tab { position: fixed; z-index: 10; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; gap: 2px; padding: 5px; border-radius: 99px; width: max-content; white-space: nowrap; background: rgba(27, 28, 30, .88); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }

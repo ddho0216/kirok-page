@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="gate-wait">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -28,6 +28,18 @@
       <div class="acct-slot" data-place="top"></div>
     </div>
   </header>
+  <section class="landing" id="landing" hidden>
+    <div class="landing-in">
+      <img class="landing-logo" src="brand/logo.png" alt="kirok page" width="1225" height="375" />
+      <p class="landing-lead">아침에 마음을 정하고<br />밤에 하루를 닫는 기록장</p>
+      <div class="landing-acts">
+        <button class="btn" type="button" data-land="login">로그인</button>
+        <button class="btn ghost" type="button" data-land="signup">가입하기</button>
+      </div>
+      <p class="landing-note" role="status" hidden></p>
+      <p class="landing-foot">가입은 관리자 승인이나 가입 코드가 있어야 해요.</p>
+    </div>
+  </section>
   <main id="app"></main>
   <nav class="tab glass" aria-label="메뉴">
     <a href="#/" data-tab="home">오늘</a>

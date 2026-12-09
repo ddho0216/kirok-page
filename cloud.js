@@ -34,16 +34,26 @@ function passwordProblem(pw, username = '') {
   return '';
 }
 
-if (K) start();
+
+// ---------- 첫 화면(로그인 전) ----------
+// html에 gate-wait가 붙은 채로 시작해서 기록 화면을 숨겨 두고, 로그인 상태를 확인한 뒤에 연다.
+const root = document.documentElement;
+const landing = document.getElementById('landing');
+function gate(on, note = '') {
+  root.classList.remove('gate-wait');
+  root.classList.toggle('gated', on);
+  if (landing) { landing.hidden = !on; const n = landing.querySelector('.landing-note'); if (n) { n.textContent = note; n.hidden = !note; } }
+}
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
 
 async function start() {
   let me, meKeep = false;
   try {
-    ({ user: me, keep: meKeep } = await api('auth?a=me'));
+    ({ user: me, keep: meKeep } = await withTimeout(api('auth?a=me'), 10000));
   } catch (e) {
-    // 404: 서버 함수 없음(로컬 등), 503: 데이터베이스 미연결 → 로그인 기능 숨김
-    if (e.status === 404 || e.status === 503 || e.status === 405) return;
-    me = null;
+    // 404: 서버 함수 없음(로컬 등), 503: 데이터베이스 미연결 → 로그인 없이 그대로 쓴다
+    if (e.status === 404 || e.status === 503 || e.status === 405) return gate(false);
+    me = undefined; // 인터넷이 끊겼거나 서버가 답이 없음
   }
   K.setAccount({ configured: true, loading: false, user: null });
 
@@ -108,6 +118,7 @@ async function start() {
   const errText = (e) => (e instanceof ApiError ? (e.status >= 500 ? '서버에 문제가 있어요. 잠시 뒤에 다시 해 주세요.' : e.message) : '인터넷 연결을 확인해 주세요.');
 
   K.hooks.login = () => show('login');
+  landing?.addEventListener('click', (e) => { const b = e.target.closest('[data-land]'); if (b) show(b.dataset.land); });
   K.hooks.password = () => show('password');
 
   modal.addEventListener('click', (e) => {
@@ -269,6 +280,7 @@ async function start() {
   function expired() {
     signedOut(false);
     K.setAccount({ user: null });
+    gate(true);
     show('login');
     sheetErr('로그인이 끝났어요. 다시 로그인해 주세요.');
   }
@@ -276,6 +288,10 @@ async function start() {
   // ---------- 로그인 직후: 서버 기록과 이 기기 기록 합치기 ----------
   async function signedIn(u, keep) {
     // 로그인 유지 여부는 서버 세션 기준: 유지가 아니면 어느 탭에서든 기록을 브라우저 닫으면 사라지는 곳에만 둔다
+    // 이 기기에 다른 사람이 쓰던 기록이 남아 있으면 내 계정에 섞지 않는다
+    const prevUid = localStorage.getItem('kirok:uid') || sessionStorage.getItem('kirok:uid');
+    if (prevUid && prevUid !== u.name) K.forgetLocal();
+    gate(false);
     if (keep) { sessionStorage.removeItem('kirok:want-eph'); if (K.isEphemeral()) K.useEphemeral(false); } else sessionStorage.setItem('kirok:want-eph', '1');
     user = u;
     ready = false;
@@ -373,9 +389,18 @@ async function start() {
 
   // ---------- 시작 ----------
   if (me) signedIn(me, meKeep);
-  else {
+  else if (me === undefined && localStorage.getItem('kirok:uid')) {
+    // 오프라인: 이 기기에서 로그인 유지 중이던 사람이면 써 둔 기록으로 계속 쓰고, 연결되면 다시 확인한다
+    gate(false);
+    K.setAccount({ status: 'offline' });
+    addEventListener('online', () => location.reload(), { once: true });
+  } else {
     // 세션이 끝났는데 이 기기에 지난 계정 기록이 남아 있으면 지운다 (남의 기기 보호)
     if (sessionStorage.getItem('kirok:want-eph') || K.isEphemeral()) { sessionStorage.removeItem('kirok:want-eph'); K.forgetLocal(); K.refresh(); }
     K.setAccount({ user: null });
+    gate(true, me === undefined ? '인터넷 연결을 확인해 주세요. 연결되면 로그인할 수 있어요.' : '');
+    if (me === undefined) addEventListener('online', () => location.reload(), { once: true });
   }
 }
+
+if (K) start();
