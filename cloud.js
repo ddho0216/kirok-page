@@ -7,12 +7,13 @@ const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<
 
 // ---------- 서버 요청 ----------
 class ApiError extends Error { constructor(status, body) { super(body?.message || body?.error || 'error'); this.status = status; this.code = body?.error; } }
-async function api(path, { method = 'GET', body } = {}) {
+async function api(path, { method = 'GET', body, keepalive = false } = {}) {
   const r = await fetch('/api/' + path, {
     method,
     credentials: 'same-origin',
     headers: method === 'GET' ? {} : { 'Content-Type': 'application/json', 'X-Kirok': '1' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    keepalive,
   });
   let data = null;
   try { data = await r.json(); } catch { /* 빈 응답 */ }
@@ -252,9 +253,9 @@ async function start() {
   }
   const hasUnsent = () => { const d = diff(); return d.meta !== undefined || Object.keys(d.days).length > 0; };
 
-  async function push() {
+  async function push(keepalive = false) {
     if (!user || !ready) return;
-    if (pushing) { await pushing; return push(); }
+    if (pushing) { await pushing; return push(keepalive); }
     const { days, meta } = diff();
     const keys = Object.keys(days);
     if (!keys.length && meta === undefined) return;
@@ -265,7 +266,7 @@ async function start() {
         const part = Object.fromEntries(keys.slice(i, i + 200).map((k) => [k, days[k]]));
         const body = { days: part };
         if (i === 0 && meta !== undefined) body.meta = meta;
-        const out = await api('data', { method: 'PUT', body });
+        const out = await api('data', { method: 'PUT', body, keepalive });
         for (const [k, j] of Object.entries(part)) sent.days[k] = j;
         if (body.meta !== undefined) sent.meta = body.meta;
         if (out.rev === rev + 1) rev = out.rev; // 그사이 다른 기기가 안 올렸으면 번호를 따라간다
@@ -310,7 +311,15 @@ async function start() {
     if (changed) { K.persistLocal(); K.refresh(); }
   }
   addEventListener('focus', () => pull());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  // 앱을 닫거나 다른 앱으로 넘어갈 때: 기다리던 저장을 바로 올린다 (체크하자마자 닫아도 안 사라지게)
+  const flush = () => {
+    if (!user || !ready) return;
+    clearTimeout(pushTimer);
+    K.persistLocal();
+    push(true).catch(() => {});
+  };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else pull(); });
   addEventListener('online', () => { if (ready) { push().catch(() => {}); pull(); } });
   addEventListener('offline', () => { if (ready) K.setAccount({ status: 'offline' }); });
 

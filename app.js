@@ -50,7 +50,7 @@
   const diffDays = (a, b) => Math.round((parseKey(a) - parseKey(b)) / 86400000);
 
   const blankDay = () => ({
-    morning: { medMin: 0, medDone: false, memory: '', why: '', tasks: [], foods: {}, reminded: false, doneAt: null },
+    morning: { medMin: 0, medDone: false, memory: '', why: '', tasks: [], foods: {}, reminded: false, cheers: [{ name: '', why: '' }], doneAt: null },
     evening: { good: '', bad: '', tomorrow: '', doneAt: null },
     praises: [''],
   });
@@ -61,6 +61,7 @@
     d.morning = Object.assign(b.morning, d.morning);
     d.evening = Object.assign(b.evening, d.evening);
     if (!Array.isArray(d.praises) || !d.praises.length) d.praises = [''];
+    if (!Array.isArray(d.morning.cheers) || !d.morning.cheers.length) d.morning.cheers = [{ name: '', why: '' }];
     return d;
   };
   const peek = (k) => S.days[k];
@@ -182,6 +183,8 @@
       </a>
     </div>
 
+    ${todoSection(t)}
+
     ${note ? `<div class="note"><small>어젯밤의 내가</small><p>${nl(note)}</p></div>` : ''}
 
     ${trailSection(t)}
@@ -204,6 +207,21 @@
     </aside>
     </div>
     `;
+  }
+
+  // 오늘 할 일: 아침에 적은 일을 홈에서 바로 체크
+  function todoSection(t) {
+    const list = (peek(t)?.morning?.tasks || []).map((x, i) => ({ x, i })).filter(({ x }) => hasText(x.text));
+    const done = list.filter(({ x }) => x.done).length;
+    return `
+    <section class="todo">
+      <h3>오늘 할 일 ${list.length ? `<span class="hint todo-count">${done}/${list.length}</span>` : ''}</h3>
+      ${list.length ? `<ul class="todo-list">${list.map(({ x, i }) => `
+        <li class="todo-item ${x.done ? 'is-done' : ''}">
+          ${check(`days.${t}.morning.tasks.${i}.done`, esc(x.text), 'big')}
+          ${x.steps.some((s) => hasText(s.text)) ? `<div class="sub-checks">${x.steps.map((s, j) => hasText(s.text) ? check(`days.${t}.morning.tasks.${i}.steps.${j}.done`, esc(s.text), 'small') : '').join('')}</div>` : ''}
+        </li>`).join('')}</ul>` : `<p class="empty">아침 기록에서 할 일을 적으면 여기 떠요. <a class="link" href="#/morning">할 일 적으러 가기</a></p>`}
+    </section>`;
   }
 
   const ddayLabel = (date) => {
@@ -384,6 +402,23 @@
       body = `
         <section><h3>오늘 해야 되는 일</h3>${taskEditor(k)}</section>
         <section><h3>오늘 챙겨 먹을 것 <a class="hint link" href="#/settings">항목 편집</a></h3>${foodChecks(k)}</section>`;
+    } else if (page === 2) {
+      body = `
+        <section class="cheer">
+          <h3>오늘 칭찬하고 싶은 사람 <span class="hint">하루에 최소 한 명</span></h3>
+          <ol class="cheer-list">
+            ${d.cheers.map((c, i) => `
+              <li class="cheer-item glass">
+                <div class="cheer-head">
+                  <i>${i + 1}</i>
+                  <input data-bind="days.${k}.morning.cheers.${i}.name" value="${esc(c.name)}" placeholder="이름" maxlength="30" aria-label="칭찬할 사람 ${i + 1} 이름" />
+                  ${d.cheers.length > 1 ? `<button class="x" data-act="cheer-del" data-day="${k}" data-i="${i}" aria-label="칭찬할 사람 ${i + 1} 삭제">×</button>` : ''}
+                </div>
+                <textarea data-bind="days.${k}.morning.cheers.${i}.why" rows="2" placeholder="칭찬하고 싶은 이유" aria-label="칭찬할 사람 ${i + 1} 이유">${esc(c.why)}</textarea>
+              </li>`).join('')}
+          </ol>
+          <button class="add" data-act="cheer-add" data-day="${k}">+ 한 명 더</button>
+        </section>`;
     } else {
       const pe = prev?.evening;
       const undone = (prev?.morning?.tasks || []).filter((t) => hasText(t.text) && !t.done);
@@ -398,9 +433,10 @@
             ${undone.length ? `<div class="read"><span>어제 못 한 일</span><ul>${undone.map((t) => `<li>${esc(t.text)}${hasText(t.reason) ? `<em> (${esc(t.reason)})</em>` : ''}</li>`).join('')}</ul></div>` : ''}
           ` : '<p class="empty">어제 저녁 기록이 없어요. 오늘 저녁엔 내일의 나에게 한마디 남겨볼까요?</p>'}
           ${check(`days.${k}.morning.reminded`, '다시 읽고 마음에 새겼어요')}
-        </section>`;
+        </section>
+        <p class="err" id="finish-err" hidden>칭찬하기에서 한 명 이상 이름과 이유를 적어야 마무리할 수 있어요.</p>`;
     }
-    return `<div class="record is-am">${pageHead(k, 'morning')}${steps(['명상과 기억', '오늘의 일', '어제 다시 보기'])}${body}${pager(3, '아침 마무리')}</div>`;
+    return `<div class="record is-am">${pageHead(k, 'morning')}${steps(['명상과 기억', '오늘의 일', '칭찬하기', '어제 다시 보기'])}${body}${pager(4, '아침 마무리')}</div>`;
   }
 
   // ---------- 저녁 ----------
@@ -497,6 +533,7 @@
     const tasks = m.tasks.filter((t) => hasText(t.text));
     const foods = S.foods.filter((f) => m.foods?.[f.id]).map((f) => esc(f.name));
     const praises = (d.praises || []).filter(hasText);
+    const cheers = (m.cheers || []).filter((c) => hasText(c?.name));
     const morningHtml = [
       m.medDone ? `<div class="read"><span>명상</span><p>${+m.medMin ? +m.medMin + '분 ' : ''}했어요</p></div>` : '',
       blk('즐거운 기억', m.memory), blk('그 기억이 좋은 이유', m.why),
@@ -508,6 +545,7 @@
           ${hasText(t.reason) && !t.done ? `<div class="minor">못 한 이유: ${esc(t.reason)}</div>` : ''}
         </li>`).join('')}</ul></div>` : '',
       foods.length ? `<div class="read"><span>챙겨 먹은 것</span><p>${foods.join(', ')}</p></div>` : '',
+      cheers.length ? `<div class="read"><span>칭찬한 사람</span><ul>${cheers.map((c) => `<li><b>${esc(c.name)}</b>${hasText(c.why) ? ` <span class="minor-inline">${esc(c.why)}</span>` : ''}</li>`).join('')}</ul></div>` : '',
     ].join('');
     const eveningHtml = [
       blk('좋았던 것', e.good), blk('버릴 것', e.bad),
@@ -697,6 +735,13 @@
     if (/\.tasks\.\d+\.done$/.test(el.dataset.bind)) {
       const li = el.closest('.review-item');
       if (li) { li.classList.toggle('is-done', el.checked); const r = $('.reason', li); if (r) r.hidden = el.checked; }
+      const ti = el.closest('.todo-item');
+      if (ti) {
+        ti.classList.toggle('is-done', el.checked);
+        const all = $$('.todo-item'), n = all.filter((x) => x.classList.contains('is-done')).length;
+        const c = $('.todo-count'); if (c) c.textContent = `${n}/${all.length}`;
+        if (el.checked && n === all.length) { const r = (c || el).getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 22, spread: 110, size: 13 }); }
+      }
     }
     if (/\.medDone$/.test(el.dataset.bind) && el.checked) {
       const m = day(el.dataset.bind.split('.')[1]).morning;
@@ -746,6 +791,8 @@
       'thanks-add': () => { (day(k).evening.thanks ??= []).push(''); return 'focus-praise'; },
       'thanks-del': () => { day(k).evening.thanks.splice(i, 1); },
       'praise-del': () => { day(k).praises.splice(i, 1); },
+      'cheer-add': () => { day(k).morning.cheers.push({ name: '', why: '' }); return 'focus-cheer'; },
+      'cheer-del': () => { day(k).morning.cheers.splice(i, 1); },
       'cal-prev': () => { calSlide = 'prev'; if (--calCursor.m < 0) { calCursor.m = 11; calCursor.y--; } },
       'cal-next': () => { calSlide = 'next'; if (++calCursor.m > 11) { calCursor.m = 0; calCursor.y++; } },
       'cal-pick': () => { selDay = k; },
@@ -778,6 +825,7 @@
     if (res === 'top') { route(); scrollTo(0, 0); return; }
     rerender();
     if (res === 'focus-praise') $$('.praise input').at(-1)?.focus();
+    if (res === 'focus-cheer') $$('.cheer-head input').at(-1)?.focus();
     if (res === 'focus-task') $$('.task-row input').at(-1)?.focus();
     if (res === 'focus-food') $$('.food-edit input').at(-1)?.focus();
   });
@@ -792,6 +840,10 @@
       }
       d.evening.doneAt = new Date().toISOString();
     } else {
+      if (!d.morning.cheers.some((c) => hasText(c.name) && hasText(c.why))) {
+        const err = $('#finish-err'); if (err) err.hidden = false;
+        return 'skip';
+      }
       d.morning.doneAt = new Date().toISOString();
       stopMed();
     }
