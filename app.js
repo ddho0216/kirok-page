@@ -53,6 +53,7 @@
     morning: { medMin: 0, medDone: false, memory: '', why: '', tasks: [], foods: {}, reminded: false, cheers: [{ name: '', why: '' }], doneAt: null },
     evening: { good: '', bad: '', tomorrow: '', doneAt: null },
     praises: [''],
+    study: { done: false, note: '' },
   });
   const day = (k) => {
     if (!S.days[k]) S.days[k] = blankDay();
@@ -61,6 +62,7 @@
     d.morning = Object.assign(b.morning, d.morning);
     d.evening = Object.assign(b.evening, d.evening);
     if (!Array.isArray(d.praises) || !d.praises.length) d.praises = [''];
+    d.study = Object.assign(b.study, d.study);
     if (!Array.isArray(d.morning.cheers) || !d.morning.cheers.length) d.morning.cheers = [{ name: '', why: '' }];
     return d;
   };
@@ -88,6 +90,7 @@
   const setPath = (p, v) => {
     const ks = p.split('.');
     if (ks.some((k) => k === '__proto__' || k === 'constructor' || k === 'prototype')) return;
+    if (ks[0] === 'days' && /^\d{4}-\d{2}-\d{2}$/.test(ks[1] || '')) day(ks[1]);
     const last = ks.pop();
     const o = ks.reduce((o, k) => (o[k] ??= {}), S);
     o[last] = v;
@@ -174,11 +177,11 @@
 
     <div class="today glass">
       <a class="slot am ${!isEvening ? 'on' : ''}" href="#/morning">
-        <h2>아침</h2><p>${mDone ? '오늘 아침 기록 완료' : '명상부터 시작해요'}</p>
+        <h2>아침 기록</h2><p>${mDone ? '오늘 아침 기록 완료' : '명상부터 시작해요'}</p>
         <span class="go">${mDone ? '다시 보기' : '쓰기'}</span>
       </a>
       <a class="slot pm ${isEvening ? 'on' : ''}" href="#/evening">
-        <h2>저녁</h2><p>${eDone ? '오늘 하루 마무리 완료' : '하루를 닫는 시간'}</p>
+        <h2>마무리 기록</h2><p>${eDone ? '오늘 하루 마무리 완료' : '하루를 닫는 시간'}</p>
         <span class="go">${eDone ? '다시 보기' : '쓰기'}</span>
       </a>
     </div>
@@ -196,6 +199,8 @@
       <p class="goal-left">${gy}년이 끝날 때까지 ${left}일 남았어요.</p>
     </section>
 
+    ${studySection(t)}
+
     </div>
     <aside class="col-side">
     <div class="dday-d">${ddaySection()}</div>
@@ -207,6 +212,27 @@
     </aside>
     </div>
     `;
+  }
+
+  // 오늘 공부: 했는지 체크 + 무엇을 했는지, 최근 2주 흔적
+  function studySection(t) {
+    const st = peek(t)?.study || {};
+    let dots = '', streak = 0;
+    for (let i = 13; i >= 0; i--) {
+      const k = addDays(t, -i), on = !!peek(k)?.study?.done;
+      dots += `<i class="${on ? 'on' : ''} ${i === 0 ? 'today' : ''}" title="${md(k)} ${on ? '공부함' : ''}"></i>`;
+    }
+    for (let k = st.done ? t : addDays(t, -1); peek(k)?.study?.done; k = addDays(k, -1)) streak++;
+    return `
+    <section class="study">
+      <h3>오늘 공부 <span class="hint study-streak">${streak ? `${streak}일 연속` : ''}</span></h3>
+      <div class="study-box glass">
+        ${check(`days.${t}.study.done`, '오늘 공부했어요', 'big')}
+        <input data-bind="days.${t}.study.note" value="${esc(st.note || '')}" placeholder="무엇을 공부했나요 (예: 서브넷팅 30분)" maxlength="80" aria-label="공부한 내용" />
+        <div class="study-dots" aria-label="최근 2주 공부한 날">${dots}</div>
+        <a class="link study-go" href="https://claude.ai/artifact/YcTtPeGfWjdaP241Vb2vBH" target="_blank" rel="noopener noreferrer">공부하러 가기</a>
+      </div>
+    </section>`;
   }
 
   // 오늘 할 일: 아침에 적은 일을 홈에서 바로 체크
@@ -331,7 +357,7 @@
   const pageHead = (k, kind) => `
     <header class="head sub">
       <a class="nav-btn" href="#/${kind}/${addDays(k, -1)}" aria-label="전날">‹</a>
-      <div><h1>${kind === 'morning' ? '아침' : '저녁'}<span>${md(k)} ${wdName(k)}</span></h1></div>
+      <div><h1>${kind === 'morning' ? '아침' : '마무리'}<span>${md(k)} ${wdName(k)}</span></h1></div>
       ${k < todayKey() ? `<a class="nav-btn" href="#/${kind}/${addDays(k, 1)}" aria-label="다음날">›</a>` : '<span class="nav-btn ghost"></span>'}
     </header>`;
 
@@ -509,46 +535,131 @@
   }
 
   // ---------- 날짜 상세 ----------
-  function dayDetail(k) {
-    const d = peek(k);
-    const t = todayKey();
-    const actions = k <= t ? `<div class="row">
-        <a class="btn" href="#/morning/${k}">아침 ${d?.morning?.doneAt ? '고치기' : '쓰기'}</a>
-        <a class="btn ghost" href="#/evening/${k}">저녁 ${d?.evening?.doneAt ? '고치기' : '쓰기'}</a>
-      </div>` : '';
-    const evs = S.events[k] || [];
-    const title = `<h2 class="sheet-title">${md(k)}<span>${wdName(k)}</span></h2>${evs.length ? `<div class="read"><span>일정</span><ul>${evs.map((e) => `<li>${esc(e.text)}</li>`).join('')}</ul></div>` : ''}`;
-    if (!d) return `${title}<p class="empty">${k > t ? '아직 오지 않은 날이에요.' : '이 날은 비어 있어요.'}</p>${actions}`;
-    const m = d.morning, e = d.evening;
-    const blk = (label, v) => hasText(v) ? `<div class="read"><span>${label}</span><p>${nl(v)}</p></div>` : '';
-    const tasks = m.tasks.filter((t) => hasText(t.text));
+  const blk = (label, v) => hasText(v) ? `<div class="read"><span>${label}</span><p>${nl(v)}</p></div>` : '';
+  const timeOf = (iso, k) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    const h = d.getHours(), t = `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${pad(d.getMinutes())}`;
+    return keyOf(d) === k ? t : `${d.getMonth() + 1}/${d.getDate()} ${t}`;
+  };
+  function morningHtml(d) {
+    const m = d.morning;
+    const tasks = (m.tasks || []).filter((t) => hasText(t.text));
     const foods = S.foods.filter((f) => m.foods?.[f.id]).map((f) => esc(f.name));
-    const praises = (d.praises || []).filter(hasText);
     const cheers = (m.cheers || []).filter((c) => hasText(c?.name));
-    const morningHtml = [
+    return [
       m.medDone ? `<div class="read"><span>명상</span><p>${+m.medMin ? +m.medMin + '분 ' : ''}했어요</p></div>` : '',
       blk('즐거운 기억', m.memory), blk('그 기억이 좋은 이유', m.why),
+      cheers.length ? `<div class="read"><span>칭찬한 사람</span><ul class="cheer-read">${cheers.map((c) => `<li><b>${esc(c.name)}</b>${hasText(c.why) ? `<p>${nl(c.why)}</p>` : ''}</li>`).join('')}</ul></div>` : '',
       tasks.length ? `<div class="read"><span>해야 되는 일</span><ul>${tasks.map((t) => `
         <li><b class="mark ${t.done ? 'on' : ''}">${t.done ? '했음' : '못 함'}</b> ${esc(t.text)}
-          ${t.steps.filter((s) => hasText(s.text)).map((s) => `<div class="minor">${s.done ? '✓' : '○'} ${esc(s.text)}</div>`).join('')}
+          ${(t.steps || []).filter((x) => hasText(x.text)).map((x) => `<div class="minor">${x.done ? '✓' : '○'} ${esc(x.text)}</div>`).join('')}
           ${hasText(t.good) ? `<div class="minor">좋은 점: ${esc(t.good)}</div>` : ''}
           ${hasText(t.bad) ? `<div class="minor">싫은 점: ${esc(t.bad)}</div>` : ''}
           ${hasText(t.reason) && !t.done ? `<div class="minor">못 한 이유: ${esc(t.reason)}</div>` : ''}
         </li>`).join('')}</ul></div>` : '',
       foods.length ? `<div class="read"><span>챙겨 먹은 것</span><p>${foods.join(', ')}</p></div>` : '',
-      cheers.length ? `<div class="read"><span>칭찬한 사람</span><ul>${cheers.map((c) => `<li><b>${esc(c.name)}</b>${hasText(c.why) ? ` <span class="minor-inline">${esc(c.why)}</span>` : ''}</li>`).join('')}</ul></div>` : '',
     ].join('');
-    const eveningHtml = [
+  }
+  function eveningHtml(d) {
+    const e = d.evening;
+    const praises = (d.praises || []).filter(hasText);
+    return [
       blk('좋았던 것', e.good), blk('버릴 것', e.bad),
       (e.thanks || []).some(hasText) ? `<div class="read"><span>감사한 것</span><ol>${e.thanks.filter(hasText).map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>` : '',
       blk('감사일기', e.thanksNote), blk('내일 아침의 나에게', e.tomorrow),
-      praises.length ? `<div class="read"><span>칭찬</span><ol>${praises.map((p) => `<li>${esc(p)}</li>`).join('')}</ol></div>` : '',
+      praises.length ? `<div class="read"><span>나를 칭찬</span><ol>${praises.map((p) => `<li>${esc(p)}</li>`).join('')}</ol></div>` : '',
     ].join('');
-    return `${title}
-      <h3 class="sec">아침</h3>${morningHtml || '<p class="empty">아침 기록이 없어요.</p>'}
-      <h3 class="sec">저녁</h3>${eveningHtml || '<p class="empty">저녁 기록이 없어요.</p>'}
+  }
+  const studyHtml = (d) => d.study?.done ? `<div class="read"><span>공부</span><p>했어요${hasText(d.study.note) ? ` · ${esc(d.study.note)}` : ''}</p></div>` : '';
+
+  function dayDetail(k) {
+    const t = todayKey();
+    const d = peek(k) ? day(k) : null;
+    const actions = k <= t ? `<div class="row">
+        <a class="btn" href="#/morning/${k}">아침 ${d?.morning?.doneAt ? '고치기' : '쓰기'}</a>
+        <a class="btn ghost" href="#/evening/${k}">마무리 ${d?.evening?.doneAt ? '고치기' : '쓰기'}</a>
+      </div>` : '';
+    const evs = S.events[k] || [];
+    const title = `<h2 class="sheet-title">${md(k)}<span>${wdName(k)}</span></h2>${evs.length ? `<div class="read"><span>일정</span><ul>${evs.map((e) => `<li>${esc(e.text)}</li>`).join('')}</ul></div>` : ''}`;
+    if (!d) return `${title}<p class="empty">${k > t ? '아직 오지 않은 날이에요.' : '이 날은 비어 있어요.'}</p>${actions}`;
+    const at = (iso) => iso ? ` <span class="hint">${timeOf(iso, k)}</span>` : '';
+    return `${title}${studyHtml(d)}
+      <h3 class="sec">아침${at(d.morning.doneAt)}</h3>${morningHtml(d) || '<p class="empty">아침 기록이 없어요.</p>'}
+      <h3 class="sec">마무리${at(d.evening.doneAt)}</h3>${eveningHtml(d) || '<p class="empty">마무리 기록이 없어요.</p>'}
       ${actions}`;
   }
+
+  // ---------- 지난 기록 모아보기 (아침 / 마무리) ----------
+  const doneOf = (kind, k) => peek(k)?.[kind]?.doneAt || null;
+  function logDetail(kind, k) {
+    const d = day(k);
+    const am = kind === 'morning';
+    return `<h2 class="sheet-title">${md(k)}<span>${wdName(k)}</span></h2>
+      <p class="log-when">${am ? '아침 리추얼' : '하루 마무리'} · ${doneOf(kind, k) ? timeOf(doneOf(kind, k), k) + '에 마침' : '아직 마치지 않음'}</p>
+      ${(am ? morningHtml(d) : eveningHtml(d)) || '<p class="empty">적은 내용이 없어요.</p>'}
+      <div class="row"><a class="btn ghost" href="#/${kind}/${k}">이날 ${am ? '아침' : '마무리'} 고치기</a></div>`;
+  }
+  function viewLog(kind) {
+    const am = kind === 'morning';
+    const t = todayKey();
+    const { y, m } = logCursor;
+    const all = Object.keys(S.days).filter((k) => doneOf(kind, k) && k <= t).sort();
+    let streak = 0;
+    for (let k = doneOf(kind, t) ? t : addDays(t, -1); doneOf(kind, k); k = addDays(k, -1)) streak++;
+    const pre = `${y}-${pad(m + 1)}-`;
+    const month = all.filter((k) => k.startsWith(pre)).reverse();
+    const first = new Date(y, m, 1), daysIn = new Date(y, m + 1, 0).getDate();
+    const passed = y === new Date().getFullYear() && m === new Date().getMonth() ? new Date().getDate() : daysIn;
+    let cells = WD_MON.map((w) => `<span class="wd">${w}</span>`).join('');
+    for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells += '<span></span>';
+    for (let dd = 1; dd <= daysIn; dd++) {
+      const k = keyOf(new Date(y, m, dd)), on = !!doneOf(kind, k), fut = k > t;
+      cells += fut ? `<span class="d future"><b>${dd}</b></span>`
+        : `<button class="d ${on ? 'full' : ''} ${k === t ? 'today' : ''}" data-act="log-open" data-kind="${kind}" data-day="${k}" aria-label="${md(k)} ${on ? '했음' : '안 함'}"><b>${dd}</b></button>`;
+    }
+    const slideNow = calSlide; calSlide = '';
+    const preview = (k) => {
+      const d = peek(k);
+      if (am) {
+        const c = (d.morning.cheers || []).filter((x) => hasText(x?.name)).map((x) => esc(x.name));
+        return c.length ? `칭찬: ${c.join(', ')}` : hasText(d.morning.memory) ? esc(d.morning.memory.slice(0, 40)) : '';
+      }
+      return hasText(d.evening.good) ? esc(d.evening.good.slice(0, 40)) : hasText(d.evening.tomorrow) ? esc(d.evening.tomorrow.slice(0, 40)) : '';
+    };
+    const todayDone = !!doneOf(kind, t);
+    return `
+    <div class="record log">
+      <header class="head"><h1>${am ? '아침 기록' : '마무리 기록'}</h1>
+        <a class="btn sm-btn ${todayDone ? 'ghost' : ''}" href="#/${kind}">${todayDone ? '오늘 다시 보기' : '오늘 쓰기'}</a></header>
+      <div class="log-stats">
+        <div><b>${streak}</b><span>연속</span></div>
+        <div><b>${month.length}<small>/${passed}</small></b><span>${m + 1}월</span></div>
+        <div><b>${all.length}</b><span>전체</span></div>
+      </div>
+      <section>
+        <div class="cal glass log-cal">
+          <div class="cal-h">
+            <button class="nav-btn" data-act="log-prev" aria-label="이전 달">‹</button>
+            <strong>${y}년 ${m + 1}월</strong>
+            <button class="nav-btn" data-act="log-next" aria-label="다음 달">›</button>
+          </div>
+          <div class="grid${slideNow ? ' slide-' + slideNow : ''}">${cells}</div>
+          <div class="legend"><span><i class="full"></i>${am ? '아침 리추얼' : '하루 마무리'} 한 날</span></div>
+        </div>
+      </section>
+      <section>
+        <h3>${m + 1}월의 기록 <span class="hint">날짜를 누르면 자세히 볼 수 있어요</span></h3>
+        ${month.length ? `<ul class="log-list">${month.map((k) => `
+          <li><button class="log-row glass" data-act="log-open" data-kind="${kind}" data-day="${k}">
+            <span class="log-date"><b>${parseKey(k).getDate()}</b><small>${WD[parseKey(k).getDay()]}</small></span>
+            <span class="log-body"><span class="log-time">${timeOf(doneOf(kind, k), k)}</span><span class="log-pre">${preview(k)}</span></span>
+          </button></li>`).join('')}</ul>` : `<p class="empty">${m + 1}월에는 아직 마친 ${am ? '아침 리추얼' : '마무리'}이 없어요.</p>`}
+      </section>
+    </div>`;
+  }
+
 
   const modal = $('#modal');
   const openModal = (html) => { $('.sheet-body', modal).innerHTML = html; modal.hidden = false; document.body.classList.add('lock'); };
@@ -619,6 +730,7 @@
   // ---------- 움직임 ----------
   // 화면이 바뀔 때만 등장 효과(#app.enter), 체크·마무리 때 반짝이가 터진다. 움직임 줄이기 설정이면 모두 끈다.
   let lastEnter = '';
+  const logCursor = { y: new Date().getFullYear(), m: new Date().getMonth() };
   const fx = (() => {
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     let enterTimer = 0;
@@ -697,14 +809,15 @@
   // ---------- 라우팅 ----------
   function route() {
     const [, name = '', arg] = location.hash.split('/');
-    const tab = ['morning', 'evening', 'settings'].includes(name) ? name : 'home';
+    const tab = ['morning', 'evening', 'settings', 'amlog', 'pmlog'].includes(name) ? name : 'home';
     const k = arg && /^\d{4}-\d{2}-\d{2}$/.test(arg) && arg <= todayKey() ? arg : todayKey();
     const r = `${tab}/${k}`;
     if (r !== lastRoute) { page = 0; lastRoute = r; }
-    $$('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
+    const navTab = { morning: 'amlog', evening: 'pmlog' }[tab] || tab;
+    $$('[data-tab]').forEach((a) => a.classList.toggle('on', a.dataset.tab === navTab));
     app.dataset.view = tab;
     app.dataset.day = k;
-    app.innerHTML = tab === 'morning' ? viewMorning(k) : tab === 'evening' ? viewEvening(k) : tab === 'settings' ? viewSettings() : viewHome();
+    app.innerHTML = tab === 'morning' ? viewMorning(k) : tab === 'evening' ? viewEvening(k) : tab === 'settings' ? viewSettings() : tab === 'amlog' ? viewLog('morning') : tab === 'pmlog' ? viewLog('evening') : viewHome();
     paintAccount();
     const ek = `${r}#${page}`;
     if (ek !== lastEnter) { lastEnter = ek; fx.enter(); }
@@ -733,6 +846,12 @@
         const c = $('.todo-count'); if (c) c.textContent = `${n}/${all.length}`;
         if (el.checked && n === all.length) { const r = (c || el).getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, { n: 22, spread: 110, size: 13 }); }
       }
+    }
+    if (/\.study\.done$/.test(el.dataset.bind)) {
+      $('.study-dots i.today')?.classList.toggle('on', el.checked);
+      let n = 0;
+      for (let k = el.checked ? todayKey() : addDays(todayKey(), -1); peek(k)?.study?.done; k = addDays(k, -1)) n++;
+      const st = $('.study-streak'); if (st) st.textContent = n ? `${n}일 연속` : '';
     }
     if (/\.medDone$/.test(el.dataset.bind) && el.checked) {
       const m = day(el.dataset.bind.split('.')[1]).morning;
@@ -789,6 +908,9 @@
       'cal-pick': () => { selDay = k; },
       'ev-del': () => { S.events[k].splice(i, 1); if (!S.events[k].length) delete S.events[k]; },
       'open-day': () => { openModal(dayDetail(k)); return 'skip'; },
+      'log-open': () => { openModal(logDetail(b.dataset.kind, k)); return 'skip'; },
+      'log-prev': () => { calSlide = 'prev'; if (--logCursor.m < 0) { logCursor.m = 11; logCursor.y--; } },
+      'log-next': () => { calSlide = 'next'; if (++logCursor.m > 11) { logCursor.m = 0; logCursor.y++; } },
       'task-add': () => { tasks().push({ id: uid(), text: '', steps: [], done: false, good: '', bad: '', reason: '' }); return 'focus-task'; },
       'task-del': () => { tasks().splice(i, 1); },
       'food-add': () => { S.foods.push({ id: uid(), name: '' }); return 'focus-food'; },
@@ -827,13 +949,13 @@
         $('.praise input')?.focus();
         return 'skip';
       }
-      d.evening.doneAt = new Date().toISOString();
+      d.evening.doneAt ||= new Date().toISOString();
     } else {
       if (!d.morning.cheers.some((c) => hasText(c.name) && hasText(c.why))) {
         const err = $('#finish-err'); if (err) err.hidden = false;
         return 'skip';
       }
-      d.morning.doneAt = new Date().toISOString();
+      d.morning.doneAt ||= new Date().toISOString();
       stopMed();
     }
     save();

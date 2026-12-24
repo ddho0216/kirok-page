@@ -277,6 +277,37 @@ input[type='date'] { width: auto; }
 .todo-item.is-done > .check .check-text { color: var(--mute); text-decoration: line-through; text-decoration-color: var(--acc); }
 .todo-item .sub-checks { padding: 0 0 8px 30px; }
 
+/* 지난 기록 모아보기 */
+.log .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.sm-btn { height: 36px; padding: 0 16px; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; }
+.log-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 22px; }
+.log-stats div { background: var(--card); border-radius: var(--r); padding: 14px 16px; }
+.log-stats b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.log-stats b small { font-size: 14px; font-weight: 400; color: var(--mute); margin-left: 2px; }
+.log-stats span { font-size: 12.5px; color: var(--mute); }
+.log-cal .d:not(.full):not(.future) b { color: var(--mute); }
+.log-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.log-row { width: 100%; display: flex; align-items: center; gap: 16px; padding: 12px 16px; text-align: left; border: 1px solid transparent; cursor: pointer; color: inherit; font: inherit; }
+.log-row:hover { border-color: var(--line-2); }
+.log-date { flex: none; width: 34px; text-align: center; }
+.log-date b { display: block; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.log-date small { font-size: 11.5px; color: var(--mute); }
+.log-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.log-time { font-size: 14px; color: var(--acc); font-variant-numeric: tabular-nums; }
+.log-pre { font-size: 14px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-when { margin: -4px 0 16px; font-size: 13.5px; color: var(--acc); }
+.cheer-read { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 8px; }
+.cheer-read p { margin: 2px 0 0; color: var(--mute); font-size: 14px; }
+
+/* 홈: 오늘 공부 */
+.study-box { padding: 8px 18px 16px; }
+.study-box input { margin-top: 6px; background: var(--bg); }
+.study-dots { display: flex; gap: 6px; margin-top: 14px; }
+.study-dots i { flex: 1; height: 8px; border-radius: 4px; background: var(--card-2); transition: background .25s; }
+.study-dots i.on { background: var(--acc); }
+.study-dots i.today { box-shadow: 0 0 0 1px var(--line-2); }
+.study-go { display: inline-block; margin-top: 12px; font-size: 13.5px; }
+
 /* 아침: 칭찬하기 */
 .cheer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .cheer-item { padding: 14px; }
