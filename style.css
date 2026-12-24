@@ -253,7 +253,7 @@ input[type='date'] { width: auto; }
 .foods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 .tasks, .review { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.task { padding: 14px; }
+.task { padding: 10px 14px; }
 .task-row, .step-row { display: flex; align-items: center; gap: 8px; }
 .task-row i { font-style: normal; color: var(--acc); width: 22px; display: grid; place-items: center; flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
 .task-row input { font-weight: 600; }

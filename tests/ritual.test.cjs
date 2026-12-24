@@ -27,7 +27,7 @@ const tabW=await p.$eval('nav.tab',n=>n.getBoundingClientRect().width);ok(tabW<=
 await p.goto(U+'#/morning');await p.waitForTimeout(400);
 ok((await p.$$eval('.steps li, .steps button, .steps a',x=>x.map(e=>e.textContent))).join('|').includes('칭찬하기'),'morning: 칭찬하기 step in the ritual');
 await p.click('[data-act=next]');await p.waitForTimeout(300);
-await p.click('[data-act=task-add]');await p.fill('.task-row input >> nth=0','보고서 쓰기');await p.fill('.step-row input >> nth=0','자료 모으기');
+await p.click('[data-act=task-add]');await p.fill('.task-row input >> nth=0','보고서 쓰기');ok(!(await p.$('.sub-steps, [data-act=step-add]')),'morning: no sub-step editor');
 await p.click('[data-act=task-add]');await p.fill('.task-row input >> nth=1','운동 30분');
 await p.click('[data-act=next]');await p.waitForTimeout(300);
 
@@ -55,7 +55,7 @@ ok(await p.evaluate(()=>location.hash==='#/'),'morning finished → home');
 const items=await p.$$eval('.todo-item .check.big .check-text',x=>x.map(e=>e.textContent.trim()));
 ok(items.join('|')==='보고서 쓰기|운동 30분','home: today\'s tasks listed');
 ok((await p.$eval('.todo-count',e=>e.textContent))==='0/2','home: count 0/2');
-ok(await vis(p,'.todo-item .sub-checks'),'home: sub-steps shown');
+ok(!(await p.$('.todo-item .sub-checks')),'home: no sub-steps');
 await p.click('.todo-item >> nth=1 >> .check.big');await p.waitForTimeout(300);
 ok((await p.$eval('.todo-count',e=>e.textContent))==='1/2','home: check updates count');
 ok(await p.$eval('.todo-item >> nth=1',e=>e.classList.contains('is-done')),'home: checked task marked done');

@@ -357,15 +357,6 @@
               <input data-bind="days.${k}.morning.tasks.${i}.text" value="${esc(t.text)}" placeholder="오늘 해야 되는 일" aria-label="해야 되는 일 ${i + 1}" />
               <button class="x" data-act="task-del" data-day="${k}" data-i="${i}" aria-label="삭제">×</button>
             </div>
-            <div class="sub-steps">
-              <span class="sub-label">이걸 하려면</span>
-              ${t.steps.map((s, j) => `
-                <div class="step-row">
-                  <input data-bind="days.${k}.morning.tasks.${i}.steps.${j}.text" value="${esc(s.text)}" placeholder="예: 9시까지 노트북 켜기" aria-label="준비할 일" />
-                  <button class="x" data-act="step-del" data-day="${k}" data-i="${i}" data-j="${j}" aria-label="삭제">×</button>
-                </div>`).join('')}
-              <button class="add sm" data-act="step-add" data-day="${k}" data-i="${i}">+ 준비할 일</button>
-            </div>
           </li>`).join('')}
       </ul>
       <button class="add" data-act="task-add" data-day="${k}">+ 해야 되는 일 추가</button>`;
@@ -798,10 +789,8 @@
       'cal-pick': () => { selDay = k; },
       'ev-del': () => { S.events[k].splice(i, 1); if (!S.events[k].length) delete S.events[k]; },
       'open-day': () => { openModal(dayDetail(k)); return 'skip'; },
-      'task-add': () => { tasks().push({ id: uid(), text: '', steps: [{ text: '', done: false }], done: false, good: '', bad: '', reason: '' }); return 'focus-task'; },
+      'task-add': () => { tasks().push({ id: uid(), text: '', steps: [], done: false, good: '', bad: '', reason: '' }); return 'focus-task'; },
       'task-del': () => { tasks().splice(i, 1); },
-      'step-add': () => { tasks()[i].steps.push({ text: '', done: false }); },
-      'step-del': () => { tasks()[i].steps.splice(+b.dataset.j, 1); },
       'food-add': () => { S.foods.push({ id: uid(), name: '' }); return 'focus-food'; },
       'food-del': () => { S.foods.splice(i, 1); },
       prev: () => { page = Math.max(0, page - 1); return 'top'; },
